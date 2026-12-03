@@ -5,6 +5,7 @@ import AdminDelivery from './delivery.js';
 import AdminBrand from './brand.js';
 import AdminLeads from './leads.js';
 import AdminCategories from './categories.js';
+import AdminTestimonials from './testimonials.js';
 
 const SECTION_MODULES = {
   orders: AdminOrders,
@@ -12,7 +13,8 @@ const SECTION_MODULES = {
   delivery: AdminDelivery,
   brand: AdminBrand,
   leads: AdminLeads,
-  categories: AdminCategories
+  categories: AdminCategories,
+  testimonials: AdminTestimonials
 };
 
 const SECTION_TITLES = {
@@ -21,7 +23,8 @@ const SECTION_TITLES = {
   delivery: 'Municipios y Envío',
   brand: 'Marca e Imágenes',
   leads: 'Cotizaciones',
-  categories: 'Categorías'
+  categories: 'Categorías',
+  testimonials: 'Reseñas'
 };
 
 const AdminAuth = {

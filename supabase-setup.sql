@@ -286,6 +286,11 @@ drop policy if exists "Public can read active leads" on public.leads;
 drop policy if exists "Public can insert leads" on public.leads;
 create policy "Public can insert leads" on public.leads for insert with check (true);
 
+-- Los visitantes pueden ENVIAR reseñas, pero siempre ocultas: el admin las aprueba
+drop policy if exists "Public can submit testimonials" on public.testimonials;
+create policy "Public can submit testimonials" on public.testimonials for insert
+  with check (active = false and char_length(text) between 10 and 600 and char_length(name) between 1 and 80);
+
 -- Administradores: acceso completo
 do $$
 declare t text;
@@ -312,6 +317,7 @@ grant select on public.categories, public.products, public.paints, public.produc
                 public.site_content
   to anon, authenticated;
 grant insert on public.leads to anon, authenticated;
+grant insert on public.testimonials to anon, authenticated;  -- "Deja tu reseña" (queda oculta)
 
 -- Administradores (sesión iniciada en /admin): RLS solo les deja si están en "admins"
 grant select, insert, update, delete on all tables in schema public to authenticated;

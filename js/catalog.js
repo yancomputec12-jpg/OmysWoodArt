@@ -4,6 +4,7 @@ import supabase, { formatMoney } from './supabase-client.js';
 import { h, img } from './dom.js';
 import { openProductModal, setMunicipalities } from './product-modal.js';
 import { renderFeatured } from './featured.js';
+import { t } from './i18n.js';
 
 let allProducts = [];
 
@@ -111,9 +112,9 @@ function showEmpty(show) {
 function renderCard(product) {
   const imageUrl = product.images?.[0] || 'assets/hero-banner.jpg';
   const categoryName = product.categories ? product.categories.name : '';
-  const status = product.active ? 'Disponible' : 'Agotado';
+  const status = product.active ? t('catalog.available') : t('catalog.soldout');
 
-  const addBtn = h('button', { className: 'btn btn-add-cart', type: 'button' }, 'Añadir al pedido');
+  const addBtn = h('button', { className: 'btn btn-add-cart', type: 'button' }, t('catalog.add'));
   addBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     // Si hay pinturas para elegir, se abre el detalle para escoger el acabado
@@ -128,7 +129,7 @@ function renderCard(product) {
     img(imageUrl, product.name, 'catalog-image'),
     h('div', { className: 'catalog-info' },
       h('div', { className: 'catalog-name' }, product.name),
-      h('div', { className: 'catalog-price' }, `Desde $${formatMoney(product.price)}`),
+      h('div', { className: 'catalog-price' }, `${t('catalog.from')} $${formatMoney(product.price)}`),
       h('div', { className: 'catalog-meta' }, categoryName),
       h('span', { className: 'catalog-status' }, status)
     ),
@@ -171,6 +172,12 @@ function init() {
   const categoryFilter = document.getElementById('category-filter');
   if (searchInput) searchInput.addEventListener('input', renderProducts);
   if (categoryFilter) categoryFilter.addEventListener('change', renderProducts);
+
+  // Al cambiar de idioma, volver a dibujar las tarjetas con los textos traducidos
+  document.addEventListener('langchange', () => {
+    renderFeatured(allProducts);
+    renderProducts();
+  });
 }
 
 if (document.readyState === 'loading') {

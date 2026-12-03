@@ -1560,10 +1560,35 @@
   display: block;
 }
 
+.lead-name-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+
+.btn-lead-details {
+  display: inline-block;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--wood-light);
+  border-radius: 999px;
+  background-color: var(--surface);
+  color: var(--wood);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.btn-lead-details:hover {
+  background-color: var(--wood);
+  color: #fff;
+  transform: none;
+  box-shadow: none;
+}
+
 .btn-lead-done {
   display: inline-block;
   width: auto;
-  margin-top: 0.45rem;
   white-space: nowrap;
   padding: 0.35rem 0.6rem;
   border: 1px solid var(--accent);
@@ -1769,5 +1794,477 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 0.58rem;
+  }
+}
+
+/* ============ Reseñas (testimonios) ============ */
+.testimonials-hint {
+  margin: -0.25rem 0 1rem;
+}
+
+.testimonials-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.testimonial-admin-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.testimonial-admin-card.is-hidden {
+  opacity: 0.6;
+}
+
+.testimonial-admin-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background-color: var(--surface-2);
+}
+
+.testimonial-admin-photo.is-empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  color: var(--wood-light);
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 700;
+}
+
+.testimonial-admin-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.85rem 1rem 0.75rem;
+}
+
+.testimonial-admin-stars {
+  color: #d99a1c;
+  letter-spacing: 0.08em;
+}
+
+.testimonial-admin-text {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-style: italic;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.testimonial-admin-name {
+  margin: 0.25rem 0 0;
+  color: var(--wood);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.testimonial-admin-project {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.testimonial-admin-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+}
+
+.testimonial-admin-visible {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Formulario de reseña */
+.form-label-text {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--wood);
+  font-weight: 600;
+  font-size: clamp(0.875rem, 1.25vw, 1rem);
+}
+
+.star-picker {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.star-picker button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--line);
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.star-picker button.on {
+  color: #d99a1c;
+}
+
+.star-picker button:hover {
+  background-color: var(--surface-2);
+  transform: none;
+  box-shadow: none;
+}
+
+.testimonial-photo-box {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.testimonial-photo-preview {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 110px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+}
+
+.testimonial-photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.testimonial-photo-empty {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.testimonial-photo-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.testimonial-photo-pick {
+  cursor: pointer;
+}
+
+/* Ventana "Ver detalles" de una cotización */
+.lead-detail-modal {
+  max-width: 520px;
+}
+
+.lead-detail-section {
+  margin-bottom: 1.1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.lead-detail-section h3 {
+  margin: 0 0 0.6rem;
+  color: var(--wood);
+  font-size: 1rem;
+}
+
+.lead-detail-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+  font-size: 0.92rem;
+}
+
+.lead-detail-label {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.lead-detail-value {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.lead-detail-value a {
+  color: var(--accent);
+}
+
+.lead-detail-message {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background-color: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.92rem;
+  white-space: pre-wrap;
+}
+
+.lead-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.lead-detail-actions .btn-lead-done {
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 480px) {
+  .lead-detail-row {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+}
+
+/* Reseña enviada por un visitante (o oculta): pendiente de aprobar */
+.testimonial-admin-badge {
+  align-self: flex-start;
+  margin-bottom: 0.2rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background-color: #fff3cd;
+  color: #7a5a00;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.testimonial-admin-card.is-hidden {
+  opacity: 1;
+  border-color: #e9c46a;
+}
+
+.testimonial-admin-card.is-hidden .testimonial-admin-photo {
+  opacity: 0.6;
+}
+
+/* ============ Pinturas y colores (Productos → botón) ============ */
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.paints-modal {
+  width: min(720px, calc(100% - 24px));
+  max-width: min(720px, calc(100% - 24px));
+}
+
+.paints-modal .modal-body {
+  max-height: 72vh;
+}
+
+.paint-add {
+  margin-bottom: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface-2);
+}
+
+.paint-add-title {
+  margin: 0 0 0.6rem;
+  color: var(--wood);
+  font-weight: 700;
+}
+
+.paint-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.paint-add-row input[type="text"] {
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.paints-hint {
+  margin: 0 0 1rem;
+}
+
+/* Bolita de color (el selector real va escondido encima) */
+.paint-color-pick {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow);
+  background-color: #8B5A2B;
+  cursor: pointer;
+}
+
+.paint-color-pick input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+
+.paint-price-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.paint-price-field input {
+  width: 80px;
+  padding: 0.55rem 0.2rem;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1rem;
+  text-align: right;
+}
+
+.paint-price-field:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.paint-price-field input:focus {
+  outline: none;
+}
+
+.paints-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.paint-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+}
+
+.paint-row.is-hidden {
+  opacity: 0.6;
+}
+
+.paint-row-main {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.paint-name-input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--wood);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.paint-name-input:hover,
+.paint-name-input:focus {
+  border-color: var(--line);
+  background-color: var(--surface-2);
+}
+
+.paint-name-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.paint-row-hint {
+  padding-left: 0.5rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.paint-small-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.paint-order-input {
+  width: 52px;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .paint-row {
+    gap: 0.5rem 0.6rem;
+  }
+
+  .paint-row-main {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .paint-row .paint-price-field input {
+    width: 62px;
+  }
+
+  .paint-row .btn-icon {
+    margin-left: auto;
+  }
+
+  .admin-toolbar .toolbar-actions {
+    width: 100%;
+  }
+
+  .admin-toolbar .toolbar-actions .btn {
+    flex: 1;
   }
 }

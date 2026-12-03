@@ -22,7 +22,7 @@
         <div id="login-error" class="login-error" style="display: none;"></div>
         <div class="login-field">
           <label for="login-email">Correo electrónico</label>
-          <input type="email" id="login-email" class="login-input" required autocomplete="email" placeholder="admin@omyswoodart.com">
+          <input type="email" id="login-email" class="login-input" required autocomplete="email" placeholder="tu-correo@gmail.com">
         </div>
         <div class="login-field">
           <label for="login-password">Contraseña</label>
@@ -65,7 +65,10 @@
       <section id="products-section" class="admin-section" style="display: none;">
         <div class="admin-toolbar">
           <h2>Productos</h2>
-          <button id="add-product-btn" class="btn btn-primary">+ Nuevo</button>
+          <div class="toolbar-actions">
+            <button id="open-paints-btn" class="btn btn-secondary">🖌️ Pinturas y colores</button>
+            <button id="add-product-btn" class="btn btn-primary">+ Nuevo</button>
+          </div>
         </div>
         <div id="products-message" class="admin-message" style="display: none;"></div>
         <div id="products-grid" class="products-grid"></div>
@@ -253,6 +256,20 @@
       </section>
 
       <!-- Settings Section (placeholder) -->
+      <!-- Testimonials Section -->
+      <section id="testimonials-section" class="admin-section" style="display: none;">
+        <div class="admin-toolbar">
+          <h2>Reseñas de clientes</h2>
+          <button id="add-testimonial-btn" class="btn btn-primary">+ Nueva</button>
+        </div>
+        <div id="testimonials-message" class="admin-message" style="display: none;"></div>
+        <p class="field-hint testimonials-hint">Aparecen en la sección "Testimonios" de la página. Puedes ponerles foto del cliente o del trabajo terminado.</p>
+        <div id="testimonials-list" class="testimonials-admin-grid"></div>
+        <div id="testimonials-admin-empty" class="orders-empty" style="display: none;">
+          <p>Aún no hay reseñas. Crea la primera con "+ Nueva".</p>
+        </div>
+      </section>
+
       <!-- Categories Section -->
       <section id="categories-section" class="admin-section" style="display: none;">
         <div class="admin-toolbar">
@@ -299,6 +316,10 @@
       <a href="#" class="nav-item" data-section="leads">
         <span class="nav-icon">📋</span>
         <span class="nav-label">Cotizaciones</span>
+      </a>
+      <a href="#" class="nav-item" data-section="testimonials">
+        <span class="nav-icon">⭐</span>
+        <span class="nav-label">Reseñas</span>
       </a>
       <a href="#" class="nav-item" data-section="categories">
         <span class="nav-icon">🏷️</span>
@@ -428,6 +449,126 @@
         <button type="button" id="cancel-delete-btn" class="btn btn-secondary">Cancelar</button>
         <button type="button" id="confirm-delete-btn" class="btn btn-danger">Eliminar</button>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Paints Modal (Productos → Pinturas y colores) -->
+  <dialog id="paints-modal" class="product-modal paints-modal">
+    <div class="modal-header">
+      <h2>Pinturas y colores</h2>
+      <button type="button" class="modal-close" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="paints-message" class="admin-message" style="display: none;"></div>
+
+      <form id="paint-add-form" class="paint-add" novalidate>
+        <p class="paint-add-title">Añadir un color nuevo</p>
+        <div class="paint-add-row">
+          <label class="paint-color-pick" title="Elegir color">
+            <input type="color" id="paint-new-color" value="#8B5A2B" aria-label="Color">
+          </label>
+          <input type="text" id="paint-new-name" maxlength="50" placeholder="Nombre (ej: Nogal oscuro)" aria-label="Nombre del color">
+          <label class="paint-price-field">
+            <span>+$</span>
+            <input type="number" id="paint-new-price" min="0" step="0.01" value="0" aria-label="Precio extra">
+          </label>
+          <button type="submit" id="paint-add-btn" class="btn btn-primary">+ Añadir</button>
+        </div>
+      </form>
+
+      <p class="field-hint paints-hint">
+        Toca la bolita para cambiar el color. <strong>Precio extra</strong>: lo que se suma al precio del producto
+        (0 = sin costo). Los cambios se guardan solos al salir de cada campo o al pulsar Enter.
+      </p>
+
+      <div id="paints-list" class="paints-list"></div>
+      <div id="paints-empty" class="orders-empty" style="display: none;">
+        <p>Aún no hay colores. Añade el primero arriba.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Lead Detail Modal (Cotizaciones → Ver detalles) -->
+  <dialog id="lead-detail-modal" class="product-modal lead-detail-modal">
+    <div class="modal-header">
+      <h2 id="lead-detail-title">Detalles de la cotización</h2>
+      <button type="button" class="modal-close" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-body" id="lead-detail-body"></div>
+  </dialog>
+
+  <!-- Testimonial Modal -->
+  <dialog id="testimonial-modal" class="product-modal">
+    <div class="modal-header">
+      <h2 id="testimonial-modal-title">Nueva reseña</h2>
+      <button type="button" class="modal-close" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="testimonial-form" novalidate>
+        <div id="testimonial-form-message" class="form-message" style="display: none;"></div>
+
+        <div class="form-field">
+          <label for="testimonial-name">Nombre del cliente *</label>
+          <input type="text" id="testimonial-name" maxlength="80" placeholder="Ej: María Rivera">
+        </div>
+
+        <div class="form-field">
+          <label for="testimonial-project">Proyecto</label>
+          <input type="text" id="testimonial-project" maxlength="80" placeholder="Ej: Mesa de comedor en roble">
+        </div>
+
+        <div class="form-field">
+          <span class="form-label-text">Calificación</span>
+          <div class="star-picker" id="testimonial-rating" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
+            <button type="button" data-value="1" aria-label="1 estrella">★</button>
+            <button type="button" data-value="2" aria-label="2 estrellas">★</button>
+            <button type="button" data-value="3" aria-label="3 estrellas">★</button>
+            <button type="button" data-value="4" aria-label="4 estrellas">★</button>
+            <button type="button" data-value="5" aria-label="5 estrellas">★</button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="testimonial-text">Lo que dijo el cliente *</label>
+          <textarea id="testimonial-text" rows="4" maxlength="600" placeholder="Ej: Quedamos encantados con la mesa, súper bien hecha y llegó a tiempo."></textarea>
+        </div>
+
+        <div class="form-field">
+          <span class="form-label-text">Foto (opcional)</span>
+          <div class="testimonial-photo-box">
+            <div id="testimonial-photo-preview" class="testimonial-photo-preview">
+              <span class="testimonial-photo-empty">Sin foto</span>
+            </div>
+            <div class="testimonial-photo-actions">
+              <label class="btn btn-secondary btn-sm testimonial-photo-pick">
+                Elegir foto
+                <input type="file" id="testimonial-photo" accept="image/*" hidden>
+              </label>
+              <button type="button" id="testimonial-photo-remove" class="btn btn-secondary btn-sm" hidden>Quitar foto</button>
+            </div>
+          </div>
+          <p class="field-hint">Foto del cliente o del trabajo terminado. Se comprime automáticamente.</p>
+        </div>
+
+        <div class="form-field">
+          <label for="testimonial-sort-order">Orden</label>
+          <input type="number" id="testimonial-sort-order" min="0" value="0">
+          <p class="field-hint">El número más bajo sale primero.</p>
+        </div>
+
+        <div class="form-field checkbox-field">
+          <label class="checkbox-label">
+            <input type="checkbox" id="testimonial-active" checked>
+            <span class="checkbox-custom"></span>
+            Visible en la página
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="testimonial-cancel-btn" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" id="testimonial-submit-btn" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
     </div>
   </dialog>
 

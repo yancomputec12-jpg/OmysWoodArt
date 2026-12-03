@@ -12,9 +12,26 @@ function storageSet(key, value) {
   try { localStorage.setItem(key, value); } catch (e) { /* no disponible */ }
 }
 
+// Íconos del botón de música (barra de arriba). SVG estático, sin datos de usuario.
+const ICON_SOUND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+const ICON_MUTED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+
 const Music = {
   control: () => document.getElementById('music-control'),
   button: () => document.getElementById('music-toggle'),
+
+  // state: 'on' (sonando) | 'off' (en pausa) | 'activate' (falta un toque para sonar)
+  setButton(state) {
+    const btn = this.button();
+    if (!btn) return;
+    btn.innerHTML = state === 'on' ? ICON_SOUND : ICON_MUTED;
+    btn.classList.toggle('is-on', state === 'on');
+    btn.classList.toggle('needs-start', state === 'activate');
+    btn.setAttribute('aria-pressed', state === 'on' ? 'true' : 'false');
+    const label = t(state === 'on' ? 'music.on' : state === 'off' ? 'music.off' : 'music.activate');
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  },
 
   ensureAudio() {
     if (!bgAudio) {
@@ -28,22 +45,13 @@ const Music = {
 
   show(visible) {
     const control = this.control();
-    if (control) control.style.display = visible ? 'block' : 'none';
+    if (control) control.style.display = visible ? 'inline-flex' : 'none';
   },
 
   updateLabel() {
-    const btn = this.button();
-    if (!btn) return;
-    if (bgIsPlaying || bgAudio) {
-      btn.textContent = t(bgIsPlaying ? 'music.on' : 'music.off');
-      btn.style.backgroundColor = '';
-      btn.style.color = '';
-    } else {
-      // Aún no ha sonado (el navegador exige un clic para reproducir audio)
-      btn.textContent = t('music.activate');
-      btn.style.backgroundColor = 'var(--accent)';
-      btn.style.color = 'var(--cream)';
-    }
+    if (bgIsPlaying) this.setButton('on');
+    else if (bgAudio) this.setButton('off');
+    else this.setButton('activate'); // aún no ha sonado: el navegador exige un toque
   },
 
   play() {
@@ -53,12 +61,7 @@ const Music = {
     }).catch(error => {
       console.warn('Autoplay blocked:', error);
       bgIsPlaying = false;
-      const btn = this.button();
-      if (btn) {
-        btn.textContent = t('music.activate');
-        btn.style.backgroundColor = 'var(--accent)';
-        btn.style.color = 'var(--cream)';
-      }
+      this.setButton('activate');
     });
   },
 
@@ -75,6 +78,8 @@ const Music = {
       if (bgIsPlaying) this.pause();
       else this.play();
     });
+    // Al cambiar de idioma, traducir la descripción del botón
+    document.addEventListener('langchange', () => this.updateLabel());
   }
 };
 

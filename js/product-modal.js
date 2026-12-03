@@ -1,10 +1,13 @@
 // Modal de detalle de producto: info, pintura, calculadora de envío y formulario de cotización.
-// El esqueleto es HTML estático; todos los datos se insertan con textContent / value.
+// El esqueleto es HTML estático con textos del diccionario (i18n-dict.js);
+// los datos del producto se insertan con textContent / value.
+// Los mensajes que recibe el negocio (WhatsApp / cotización) van siempre en español.
 import supabase, { invokeFunction, formatMoney } from './supabase-client.js';
 import { fillSelect } from './dom.js';
 import { renderPaintPicker } from './paint-picker.js';
+import { t } from './i18n.js';
 
-const WHATSAPP_NUMBER = '17875550123';
+const WHATSAPP_NUMBER = '19395992658'; // 939-599-2658
 const ERROR_BG = '#fee2e2';
 const ERROR_COLOR = '#991b1b';
 
@@ -16,13 +19,15 @@ let bound = false;
 // Precio del producto + extra de la pintura elegida
 const currentPrice = () =>
   (Number(currentProduct?.price) || 0) + (Number(currentPaint?.extra_price) || 0);
+// Para el negocio (en español). El admin lee "(Pintura: ...)" en las cotizaciones.
 const paintText = () => (currentPaint ? ` (Pintura: ${currentPaint.name})` : '');
 
 export function setMunicipalities(list) {
   municipalities = list || [];
 }
 
-const SKELETON = `
+// Textos del diccionario (estáticos, sin datos de usuario)
+const skeleton = () => `
   <img alt="" class="product-modal-image">
   <div class="catalog-info">
     <div class="product-modal-title"></div>
@@ -33,39 +38,39 @@ const SKELETON = `
   <div class="product-modal-price"></div>
   <div class="paint-picker" data-field="paints" hidden></div>
   <div class="product-modal-actions">
-    <button type="button" class="btn btn-add-cart">Añadir al pedido</button>
-    <a target="_blank" rel="noopener noreferrer" class="btn" data-field="wa-link" style="background-color: var(--accent);">Consultar por WhatsApp</a>
+    <button type="button" class="btn btn-add-cart">${t('catalog.add')}</button>
+    <a target="_blank" rel="noopener noreferrer" class="btn" data-field="wa-link" style="background-color: var(--accent);">${t('modal.consultWhatsapp')}</a>
   </div>
   <div class="product-modal-divider"></div>
-  <h3 class="product-modal-section-title">Calcular Envío</h3>
+  <h3 class="product-modal-section-title">${t('shipping.title')}</h3>
   <div class="delivery-calculator">
     <div>
-      <label for="modal-municipality">Municipio de entrega</label>
+      <label for="modal-municipality">${t('shipping.municipality')}</label>
       <select id="modal-municipality" class="delivery-calculator-select"></select>
     </div>
-    <button type="button" id="modal-calc-btn" class="btn" style="width: 100%;">Calcular Envío</button>
+    <button type="button" id="modal-calc-btn" class="btn" style="width: 100%;">${t('shipping.button')}</button>
     <div id="modal-calc-result" class="delivery-calculator-result" style="display: none;"></div>
   </div>
   <div class="product-modal-divider"></div>
-  <h3 class="product-modal-section-title">Solicitar Cotización</h3>
+  <h3 class="product-modal-section-title">${t('quote.title')}</h3>
   <form id="modal-quote-form" class="quote-form" novalidate>
     <div class="quote-form-row">
-      <div><label for="modal-lead-name">Nombre *</label>
+      <div><label for="modal-lead-name">${t('quote.name')}</label>
         <input type="text" id="modal-lead-name" class="quote-form-input" required></div>
-      <div><label for="modal-lead-email">Email</label>
+      <div><label for="modal-lead-email">${t('quote.email')}</label>
         <input type="email" id="modal-lead-email" class="quote-form-input"></div>
     </div>
     <div class="quote-form-row">
-      <div><label for="modal-lead-phone">Teléfono *</label>
+      <div><label for="modal-lead-phone">${t('quote.phone')}</label>
         <input type="tel" id="modal-lead-phone" class="quote-form-input" required></div>
-      <div><label for="modal-lead-municipality">Municipio</label>
+      <div><label for="modal-lead-municipality">${t('quote.municipality')}</label>
         <select id="modal-lead-municipality" class="quote-form-select"></select></div>
     </div>
-    <div><label for="modal-lead-message">Mensaje</label>
-      <textarea id="modal-lead-message" class="quote-form-textarea" rows="3" placeholder="Detalles de tu proyecto..."></textarea></div>
+    <div><label for="modal-lead-message">${t('quote.message')}</label>
+      <textarea id="modal-lead-message" class="quote-form-textarea" rows="3" placeholder="${t('quote.messagePlaceholder')}"></textarea></div>
     <div class="quote-form-actions">
-      <button type="submit" class="btn">Enviar Cotización</button>
-      <button type="button" id="modal-whatsapp-btn" class="btn" style="background-color: var(--accent);">Enviar por WhatsApp</button>
+      <button type="submit" class="btn">${t('quote.send')}</button>
+      <button type="button" id="modal-whatsapp-btn" class="btn" style="background-color: var(--accent);">${t('quote.whatsapp')}</button>
     </div>
     <div id="modal-quote-message" class="quote-form-message"></div>
   </form>`;
@@ -96,7 +101,7 @@ export function openProductModal(product) {
   currentProduct = product;
   bindOnce(modal);
 
-  body.innerHTML = SKELETON; // estático, sin datos de usuario
+  body.innerHTML = skeleton(); // estático, sin datos de usuario
   const image = $('.product-modal-image');
   image.src = product.images?.[0] || 'assets/hero-banner.jpg';
   image.alt = product.name || '';
@@ -104,7 +109,7 @@ export function openProductModal(product) {
 
   $('.product-modal-title').textContent = product.name || '';
   $('[data-field="category"]').textContent = product.categories?.name || '';
-  $('.product-modal-description').textContent = product.description || 'Sin descripción disponible.';
+  $('.product-modal-description').textContent = product.description || t('modal.noDescription');
 
   // Medidas y peso: los pone el administrador en Admin → Productos (solo lectura aquí)
   const measuresEl = $('[data-field="measures"]');
@@ -116,7 +121,7 @@ export function openProductModal(product) {
   $('#modal-calc-result').style.display = 'none';
   const updatePrice = () => {
     const total = formatMoney(currentPrice());
-    $('.product-modal-price').textContent = `Desde $${total}`;
+    $('.product-modal-price').textContent = `${t('catalog.from')} $${total}`;
     $('#modal-calc-result').style.display = 'none'; // el envío depende de la pintura: recalcular
     $('[data-field="wa-link"]').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
       `Hola, me interesa el producto: ${product.name}${paintText()}`)}`;
@@ -128,8 +133,9 @@ export function openProductModal(product) {
   updatePrice();
 
   const munLabel = (m) => `${m.name} (${m.region})`;
-  fillSelect($('#modal-municipality'), municipalities, { placeholder: 'Selecciona un municipio', label: munLabel });
-  fillSelect($('#modal-lead-municipality'), municipalities, { placeholder: 'Selecciona un municipio', label: munLabel });
+  const placeholder = t('shipping.selectMunicipality');
+  fillSelect($('#modal-municipality'), municipalities, { placeholder, label: munLabel });
+  fillSelect($('#modal-lead-municipality'), municipalities, { placeholder, label: munLabel });
 
   modal.showModal();
 }
@@ -151,6 +157,14 @@ function bindOnce(modal) {
   modal.addEventListener('submit', (e) => {
     if (e.target.id === 'modal-quote-form') submitQuote(e);
   });
+
+  // Si cambian el idioma con el detalle abierto, se vuelve a dibujar
+  document.addEventListener('langchange', () => {
+    if (modal.open && currentProduct) {
+      modal.close();
+      openProductModal(currentProduct);
+    }
+  });
 }
 
 // "Medidas: 180 × 90 × 75 cm (largo × ancho × alto) · Peso: 25 kg"
@@ -158,8 +172,8 @@ function formatMeasures(product) {
   const n = (v) => (Number(v) > 0 ? String(Number(v)) : '');
   const [l, w, hgt, kg] = [n(product.length_cm), n(product.width_cm), n(product.height_cm), n(product.weight_kg)];
   const parts = [];
-  if (l && w && hgt) parts.push(`Medidas: ${l} × ${w} × ${hgt} cm (largo × ancho × alto)`);
-  if (kg) parts.push(`Peso: ${kg} kg`);
+  if (l && w && hgt) parts.push(`${t('modal.measures')}: ${l} × ${w} × ${hgt} cm (${t('modal.measuresOrder')})`);
+  if (kg) parts.push(`${t('modal.weight')}: ${kg} kg`);
   return parts.join(' · ');
 }
 
@@ -170,12 +184,12 @@ async function calculateShipping() {
   const municipalityId = $('#modal-municipality').value;
 
   if (!municipalityId) {
-    showCalcResult('Por favor selecciona un municipio', true);
+    showCalcResult(t('shipping.pleaseSelect'), true);
     return;
   }
 
   calcBtn.disabled = true;
-  calcBtn.textContent = 'Calculando...';
+  calcBtn.textContent = t('shipping.calculating');
   try {
     const { ok, data } = await invokeFunction('calculate-shipping', {
       municipalityId,
@@ -183,7 +197,7 @@ async function calculateShipping() {
     });
 
     if (!ok) {
-      showCalcResult(`Error: ${data.error || 'No se pudo calcular el envío'}`, true);
+      showCalcResult(`${t('common.error')}: ${data.error || t('shipping.error')}`, true);
       return;
     }
     const shipping = Number(data.deliveryPrice) || 0;
@@ -191,22 +205,22 @@ async function calculateShipping() {
     const el = $('#modal-calc-result');
     showCalcResult('', false);
     const strong = document.createElement('strong');
-    strong.textContent = `Envío a ${data.municipality}: $${formatMoney(shipping)}`;
+    strong.textContent = `${t('shipping.to')} ${data.municipality}: $${formatMoney(shipping)}`;
     const small = document.createElement('small');
-    small.textContent = `Producto: $${formatMoney(amount)} | Total: $${formatMoney(amount + shipping)}`;
+    small.textContent = `${t('shipping.product')}: $${formatMoney(amount)} | ${t('shipping.total')}: $${formatMoney(amount + shipping)}`;
     el.append(strong, document.createElement('br'), small);
     if (data.freeDelivery) {
       const free = document.createElement('small');
       free.style.color = 'var(--accent)';
-      free.textContent = '¡Envío gratis!';
+      free.textContent = t('shipping.free');
       el.append(document.createElement('br'), free);
     }
   } catch (error) {
     console.error('Error calculating shipping:', error);
-    showCalcResult('Error al calcular el envío', true);
+    showCalcResult(t('shipping.error'), true);
   } finally {
     calcBtn.disabled = false;
-    calcBtn.textContent = 'Calcular Envío';
+    calcBtn.textContent = t('shipping.button');
   }
 }
 
@@ -226,13 +240,13 @@ async function submitQuote(e) {
   const lead = readLeadForm();
 
   if (!lead.name || !lead.phone) {
-    showQuoteMessage('Nombre y teléfono son obligatorios', 'error');
+    showQuoteMessage(t('quote.required'), 'error');
     return;
   }
 
   const submitBtn = form.querySelector('button[type="submit"]');
   submitBtn.disabled = true;
-  submitBtn.textContent = 'Enviando...';
+  submitBtn.textContent = t('quote.sending');
 
   try {
     const productLine = `Producto: ${currentProduct?.name || ''}${paintText()}`;
@@ -247,21 +261,21 @@ async function submitQuote(e) {
     }]);
     if (error) throw error;
 
-    showQuoteMessage('Cotización enviada correctamente. Te contactaremos pronto.', 'success');
+    showQuoteMessage(t('quote.ok'), 'success');
     form.reset();
   } catch (error) {
     console.error('Error saving lead:', error);
-    showQuoteMessage('Error al enviar la cotización. Intenta de nuevo.', 'error');
+    showQuoteMessage(t('quote.fail'), 'error');
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = 'Enviar Cotización';
+    submitBtn.textContent = t('quote.send');
   }
 }
 
 function sendWhatsApp() {
   const lead = readLeadForm();
   if (!lead.name || !lead.phone) {
-    showQuoteMessage('Por favor completa nombre y teléfono para usar WhatsApp', 'error');
+    showQuoteMessage(t('quote.whatsappRequired'), 'error');
     return;
   }
 

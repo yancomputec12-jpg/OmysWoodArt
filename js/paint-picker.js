@@ -2,6 +2,7 @@
 // Las pinturas vienen de la tabla "paints" de Supabase.
 import { formatMoney } from './supabase-client.js';
 import { h } from './dom.js';
+import { t } from './i18n.js';
 
 const SAFE_COLOR = /^#[0-9a-f]{3,8}$/i;
 
@@ -22,14 +23,14 @@ export function renderPaintPicker(container, paints, onChange) {
 
   container.hidden = false;
   const selectedText = h('p', { className: 'catalog-meta paint-selected' });
-  const options = h('div', { className: 'paint-options', role: 'radiogroup', 'aria-label': 'Pintura o acabado' });
+  const options = h('div', { className: 'paint-options', role: 'radiogroup', 'aria-label': t('paint.aria') });
 
   const select = (paint, button) => {
     options.querySelectorAll('.paint-swatch').forEach(b => {
       b.classList.toggle('active', b === button);
       b.setAttribute('aria-checked', b === button ? 'true' : 'false');
     });
-    selectedText.textContent = `Seleccionado: ${paintLabel(paint)}`;
+    selectedText.textContent = `${t('paint.selected')}: ${paintLabel(paint)}`;
     onChange(paint);
   };
 
@@ -51,7 +52,7 @@ export function renderPaintPicker(container, paints, onChange) {
 
   options.append(...buttons);
   container.replaceChildren(
-    h('h3', { className: 'product-modal-section-title' }, 'Pintura / Acabado'),
+    h('h3', { className: 'product-modal-section-title' }, t('paint.title')),
     options,
     selectedText
   );

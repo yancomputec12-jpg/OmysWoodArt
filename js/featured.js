@@ -4,16 +4,17 @@
 import { formatMoney } from './supabase-client.js';
 import { h, img } from './dom.js';
 import { openProductModal } from './product-modal.js';
+import { t } from './i18n.js';
 
 const MAX_PER_ROW = 12;
 
 function featuredCard(product) {
-  const card = h('button', { type: 'button', className: 'featured-card', 'aria-label': `Ver ${product.name}` },
+  const card = h('button', { type: 'button', className: 'featured-card', 'aria-label': `${t('catalog.view')} ${product.name}` },
     h('span', { className: 'featured-card-media' },
       img(product.images?.[0] || 'assets/hero-banner.jpg', product.name, 'featured-card-img')
     ),
     h('span', { className: 'featured-card-name' }, product.name),
-    h('span', { className: 'featured-card-price' }, `Desde $${formatMoney(product.price)}`)
+    h('span', { className: 'featured-card-price' }, `${t('catalog.from')} $${formatMoney(product.price)}`)
   );
   card.addEventListener('click', () => openProductModal(product));
   return card;

@@ -1,6 +1,6 @@
 import supabase from './supabase-client.js';
 
-const WHATSAPP_NUMBER = '17875550123';
+const WHATSAPP_NUMBER = '19395992658'; // 939-599-2658
 
 async function loadData() {
   try {

@@ -2,6 +2,7 @@ import supabase, { formatMoney } from '../supabase-client.js';
 import { h, fillSelect } from '../dom.js';
 import { compressImage, baseName, slugify, adminSrc, flashMessage } from './image-utils.js';
 import AdminCategories from './categories.js';
+import AdminPaints from './paints.js';
 
 const AdminProducts = {
   products: [],
@@ -47,6 +48,7 @@ const AdminProducts = {
     on('product-images', 'change', (e) => this.handleImageSelect(e));
     on('confirm-delete-btn', 'click', () => this.confirmDelete());
     on('product-new-category-btn', 'click', () => this.createCategoryFromForm());
+    on('open-paints-btn', 'click', () => AdminPaints.open());
     // Si se crean/renombran/borran categorías, actualizar el selector
     document.addEventListener('categories-changed', () => this.loadCategories());
     on('cancel-delete-btn', 'click', () => this.closeDeleteModal());

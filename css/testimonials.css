@@ -1,0 +1,252 @@
+/* ============================================================
+   Testimonios: carrusel + botón "Deja tu reseña" + formulario
+   ============================================================ */
+
+/* ---------- Carrusel ---------- */
+.tc {
+  --per-view: 1;
+  --tc-gap: 1.5rem;
+  position: relative;
+}
+
+/* Margen interno para que la sombra y el "levantar" de las tarjetas no se corten */
+.tc-viewport {
+  overflow: hidden;
+  margin: -10px -6px 0;
+  padding: 10px 6px 18px;
+}
+
+.tc-track {
+  display: flex;
+  align-items: stretch;
+  gap: var(--tc-gap);
+  transition: transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+
+.tc-track > .testimonial-card {
+  flex: 0 0 calc((100% - (var(--per-view) - 1) * var(--tc-gap)) / var(--per-view));
+  min-width: 0;
+}
+
+/* Flechas */
+.tc-nav {
+  position: absolute;
+  top: 45%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background-color: var(--surface);
+  color: var(--wood);
+  box-shadow: var(--shadow);
+  font-size: 1.7rem;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.tc-nav:hover {
+  background-color: var(--wood);
+  color: #fff;
+  transform: translateY(-50%);
+  box-shadow: var(--shadow-lg);
+}
+
+.tc-prev { left: -22px; }
+.tc-next { right: -22px; }
+
+/* Puntitos */
+.tc-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.tc-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 999px;
+  background-color: var(--line);
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.tc-dot:hover {
+  background-color: var(--wood-light);
+  transform: none;
+  box-shadow: none;
+}
+
+.tc-dot.active {
+  width: 26px;
+  background-color: var(--wood);
+}
+
+/* Si caben todas, no hace falta mover nada */
+.tc.is-static .tc-nav,
+.tc.is-static .tc-dots {
+  display: none;
+}
+
+/* Celular: se desliza con el dedo y con los puntitos */
+@media (max-width: 699px) {
+  .tc-nav {
+    display: none;
+  }
+}
+
+/* ---------- Botón "¿Tienes una opinión? Deja tu reseña" ---------- */
+.review-cta {
+  margin-top: 2.25rem;
+  text-align: center;
+}
+
+.review-cta-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.85rem 2.25rem;
+  border-radius: 999px;
+  background-color: var(--cta);
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+
+.review-cta-btn span {
+  font-size: 0.85rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.review-cta-btn strong {
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+.review-cta-btn:hover {
+  background-color: var(--wood-deep);
+}
+
+/* ---------- Formulario de reseña ---------- */
+.review-modal {
+  width: min(520px, calc(100% - 24px));
+}
+
+.review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.75rem 1.5rem 1.5rem;
+}
+
+.review-title {
+  margin: 0;
+  padding-right: 2.5rem;
+  color: var(--wood);
+  font-size: clamp(1.4rem, 3vw, 1.7rem);
+}
+
+.review-intro {
+  margin: -0.5rem 0 0;
+  color: var(--ink-soft);
+}
+
+.review-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.review-label {
+  color: var(--wood);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.review-field input,
+.review-field textarea {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}
+
+.review-field textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.review-field input:focus,
+.review-field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.review-counter {
+  align-self: flex-end;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.review-stars {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.review-stars button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--line);
+  font-size: 2rem;
+  line-height: 1;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.review-stars button.on {
+  color: #d99a1c;
+}
+
+.review-stars button:hover {
+  background: transparent;
+  box-shadow: none;
+  transform: scale(1.12);
+}
+
+.review-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.review-submit {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  background-color: var(--cta);
+  color: #fff;
+  font-size: 1rem;
+}
+
+.review-submit:hover:not(:disabled) {
+  background-color: var(--wood-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-track,
+  .tc-dot,
+  .review-stars button {
+    transition: none;
+  }
+}

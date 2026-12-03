@@ -1,9 +1,9 @@
 import supabase, { invokeFunction, formatMoney } from './supabase-client.js';
 import { h, fillSelect, img } from './dom.js';
+import { t } from './i18n.js';
 
 const STORAGE_KEY = 'omys_cart';
 const PHONE_REGEX = /^(?:\+?1[-.\s]?)?(?:\(?787\)?|\(?939\)?)[-.\s]?\d{3}[-.\s]?\d{4}$/;
-const THANKS = '¡Gracias! Le estaremos llamando próximamente para confirmar su pedido.';
 
 const Cart = {
   items: [],
@@ -19,6 +19,14 @@ const Cart = {
     this.createDialogs();
     this.bindEvents();
     this.render();
+
+    // Al cambiar de idioma: los títulos con data-i18n se traducen solos;
+    // aquí se redibujan los productos, el resumen y la opción "Selecciona un municipio"
+    document.addEventListener('langchange', () => {
+      const firstOption = this.dialog.querySelector('#cart-municipality option[value=""]');
+      if (firstOption) firstOption.textContent = t('cart.selectMunicipality');
+      this.render();
+    });
   },
 
   loadFromStorage() {
@@ -47,22 +55,22 @@ const Cart = {
   },
 
   createDialogs() {
-    // Esqueletos estáticos (sin datos de usuario)
+    // Esqueletos estáticos (sin datos de usuario). data-i18n = se traducen al cambiar de idioma
     this.dialog = document.createElement('dialog');
     this.dialog.className = 'cart-dialog';
     this.dialog.innerHTML = `
       <div class="cart-header">
-        <h2 class="cart-title">Tu Pedido</h2>
-        <button class="cart-close" aria-label="Cerrar carrito">&times;</button>
+        <h2 class="cart-title" data-i18n="cart.title">${t('cart.title')}</h2>
+        <button class="cart-close" aria-label="${t('cart.close')}" data-i18n-aria="cart.close">&times;</button>
       </div>
       <div class="cart-body" id="cart-body"></div>
       <div class="cart-footer">
         <div class="cart-municipality">
-          <label for="cart-municipality">Municipio para envío</label>
-          <select id="cart-municipality"><option value="">Selecciona un municipio</option></select>
+          <label for="cart-municipality" data-i18n="cart.municipality">${t('cart.municipality')}</label>
+          <select id="cart-municipality"><option value="" data-i18n="cart.selectMunicipality">${t('cart.selectMunicipality')}</option></select>
         </div>
         <div class="cart-summary" id="cart-summary"></div>
-        <button class="btn cart-checkout-btn" id="cart-checkout-btn" disabled>Ordenar</button>
+        <button class="btn cart-checkout-btn" id="cart-checkout-btn" disabled data-i18n="cart.checkout">${t('cart.checkout')}</button>
       </div>
     `;
     document.body.appendChild(this.dialog);
@@ -71,28 +79,28 @@ const Cart = {
     this.orderDialog.className = 'order-form-dialog';
     this.orderDialog.innerHTML = `
       <div class="order-form-header">
-        <h2 class="order-form-title">Confirmar Pedido</h2>
+        <h2 class="order-form-title" data-i18n="order.title">${t('order.title')}</h2>
       </div>
       <div class="order-form-body">
         <form id="order-form" novalidate>
           <div class="order-form-group">
-            <label class="order-form-label" for="order-name">Nombre *</label>
+            <label class="order-form-label" for="order-name" data-i18n="order.name">${t('order.name')}</label>
             <input type="text" id="order-name" class="order-form-input" required>
           </div>
           <div class="order-form-group">
-            <label class="order-form-label" for="order-phone">Teléfono (Puerto Rico) *</label>
+            <label class="order-form-label" for="order-phone" data-i18n="order.phone">${t('order.phone')}</label>
             <input type="tel" id="order-phone" class="order-form-input" placeholder="787-555-0123" required>
           </div>
           <div class="order-form-group">
-            <label class="order-form-label" for="order-notes">Notas</label>
-            <textarea id="order-notes" class="order-form-textarea" placeholder="Instrucciones de entrega, referencias, etc."></textarea>
+            <label class="order-form-label" for="order-notes" data-i18n="order.notes">${t('order.notes')}</label>
+            <textarea id="order-notes" class="order-form-textarea" placeholder="${t('order.notesPlaceholder')}" data-i18n-placeholder="order.notesPlaceholder"></textarea>
           </div>
           <!-- Campo trampa anti-spam -->
           <div class="order-form-honeypot" aria-hidden="true">
             <label for="order-website">Sitio web</label>
             <input type="text" id="order-website" name="website" tabindex="-1" autocomplete="off">
           </div>
-          <button type="submit" class="btn order-form-submit" id="order-submit-btn">Confirmar Pedido</button>
+          <button type="submit" class="btn order-form-submit" id="order-submit-btn" data-i18n="order.submit">${t('order.submit')}</button>
           <div id="order-message" class="order-form-message"></div>
         </form>
       </div>
@@ -222,23 +230,23 @@ const Cart = {
     const subtotal = this.getSubtotal();
 
     checkoutBtn.disabled = true;
-    let shippingText = 'Selecciona municipio';
+    let shippingText = t('cart.selectMunicipalityShort');
     this.shipping = { cost: 0, ok: false };
 
     if (this.municipalityId && this.items.length) {
       summaryEl.replaceChildren(
-        this.summaryRow('Subtotal', `$${formatMoney(subtotal)}`),
-        this.summaryRow('Envío', 'Calculando...')
+        this.summaryRow(t('cart.subtotal'), `$${formatMoney(subtotal)}`),
+        this.summaryRow(t('cart.shipping'), t('cart.calculating'))
       );
       this.shipping = await this.calculateShipping();
       if (request !== this.summaryRequest) return; // llegó una respuesta más nueva
-      shippingText = this.shipping.ok ? `$${formatMoney(this.shipping.cost)}` : 'No disponible';
+      shippingText = this.shipping.ok ? `$${formatMoney(this.shipping.cost)}` : t('cart.unavailable');
     }
 
     summaryEl.replaceChildren(
-      this.summaryRow('Subtotal', `$${formatMoney(subtotal)}`),
-      this.summaryRow('Envío', shippingText),
-      this.summaryRow('Total', `$${formatMoney(subtotal + this.shipping.cost)}`, 'total')
+      this.summaryRow(t('cart.subtotal'), `$${formatMoney(subtotal)}`),
+      this.summaryRow(t('cart.shipping'), shippingText),
+      this.summaryRow(t('cart.total'), `$${formatMoney(subtotal + this.shipping.cost)}`, 'total')
     );
 
     checkoutBtn.disabled = this.items.length === 0 || !this.municipalityId || !this.shipping.ok;
@@ -249,16 +257,16 @@ const Cart = {
       img(item.image, item.name, 'cart-item-image'),
       h('div', { className: 'cart-item-info' },
         h('span', { className: 'cart-item-name' }, item.name),
-        item.paintName && h('span', { className: 'cart-item-price', style: { color: 'var(--ink-soft)' } }, `Pintura: ${item.paintName}`),
-        h('span', { className: 'cart-item-price' }, `$${formatMoney(item.price)} c/u`)
+        item.paintName && h('span', { className: 'cart-item-price', style: { color: 'var(--ink-soft)' } }, `${t('cart.paint')}: ${item.paintName}`),
+        h('span', { className: 'cart-item-price' }, `$${formatMoney(item.price)} ${t('cart.each')}`)
       ),
       h('div', { className: 'cart-item-qty' },
-        h('button', { className: 'cart-qty-btn', type: 'button', dataset: { action: 'decrease' }, 'aria-label': 'Disminuir' }, '−'),
+        h('button', { className: 'cart-qty-btn', type: 'button', dataset: { action: 'decrease' }, 'aria-label': t('cart.decrease') }, '−'),
         h('input', { type: 'number', className: 'cart-qty-input', value: String(item.qty), min: '1', max: '99', readOnly: true }),
-        h('button', { className: 'cart-qty-btn', type: 'button', dataset: { action: 'increase' }, 'aria-label': 'Aumentar' }, '+')
+        h('button', { className: 'cart-qty-btn', type: 'button', dataset: { action: 'increase' }, 'aria-label': t('cart.increase') }, '+')
       ),
       h('div', { className: 'cart-item-total' }, `$${formatMoney(Number(item.price) * item.qty)}`),
-      h('button', { className: 'cart-item-remove', type: 'button', 'aria-label': 'Eliminar' }, '✕')
+      h('button', { className: 'cart-item-remove', type: 'button', 'aria-label': t('cart.remove') }, '✕')
     );
   },
 
@@ -266,7 +274,7 @@ const Cart = {
     const bodyEl = this.dialog.querySelector('#cart-body');
 
     if (this.items.length === 0) {
-      bodyEl.replaceChildren(h('div', { className: 'cart-empty' }, 'Tu carrito está vacío'));
+      bodyEl.replaceChildren(h('div', { className: 'cart-empty' }, t('cart.empty')));
     } else {
       bodyEl.replaceChildren(
         h('div', { className: 'cart-items', id: 'cart-items' }, this.items.map(item => this.renderItem(item)))
@@ -288,7 +296,7 @@ const Cart = {
       if (error) throw error;
 
       const select = this.dialog.querySelector('#cart-municipality');
-      fillSelect(select, data || [], { placeholder: 'Selecciona un municipio' });
+      fillSelect(select, data || [], { placeholder: t('cart.selectMunicipality') });
       if (this.municipalityId) select.value = this.municipalityId;
       this.municipalitiesLoaded = true;
     } catch (e) {
@@ -332,20 +340,20 @@ const Cart = {
 
     // Trampa anti-spam: simula éxito sin enviar nada
     if (website) {
-      this.setMessage(messageEl, THANKS, 'success');
+      this.setMessage(messageEl, t('order.thanks'), 'success');
       setTimeout(() => this.closeOrderForm(), 2000);
       return;
     }
 
-    if (!name) return this.setMessage(messageEl, 'El nombre es requerido', 'error');
+    if (!name) return this.setMessage(messageEl, t('order.errName'), 'error');
     if (!PHONE_REGEX.test(phone)) {
-      return this.setMessage(messageEl, 'Formato de teléfono inválido. Use formato de Puerto Rico (ej: 787-555-0123)', 'error');
+      return this.setMessage(messageEl, t('order.errPhone'), 'error');
     }
-    if (!this.municipalityId) return this.setMessage(messageEl, 'Selecciona un municipio para el envío', 'error');
-    if (this.items.length === 0) return this.setMessage(messageEl, 'Tu carrito está vacío', 'error');
+    if (!this.municipalityId) return this.setMessage(messageEl, t('order.errMunicipality'), 'error');
+    if (this.items.length === 0) return this.setMessage(messageEl, t('order.errEmpty'), 'error');
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Procesando...';
+    submitBtn.textContent = t('order.processing');
 
     try {
       // Precios, envío y total los calcula el servidor
@@ -356,9 +364,9 @@ const Cart = {
         municipality_id: this.municipalityId,
         items: this.orderItems()
       });
-      if (!ok) throw new Error(data.error || 'Error al crear el pedido');
+      if (!ok) throw new Error(data.error || t('order.errCreate'));
 
-      this.setMessage(messageEl, THANKS, 'success');
+      this.setMessage(messageEl, t('order.thanks'), 'success');
       this.items = [];
       this.saveToStorage();
       this.render();
@@ -368,12 +376,12 @@ const Cart = {
         form.reset();
         this.setMessage(messageEl, '');
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Confirmar Pedido';
+        submitBtn.textContent = t('order.submit');
       }, 3000);
     } catch (error) {
       this.setMessage(messageEl, `Error: ${error.message}`, 'error');
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Confirmar Pedido';
+      submitBtn.textContent = t('order.submit');
     }
   }
 };

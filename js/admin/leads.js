@@ -43,9 +43,88 @@ const AdminLeads = {
       if (e.target.matches('.lead-status-select')) this.handleStatusChange(e);
     });
     tbody?.addEventListener('click', (e) => {
-      const btn = e.target.closest('.btn-lead-done');
-      if (btn) this.markDelivered(btn);
+      const done = e.target.closest('.btn-lead-done');
+      if (done) this.markDelivered(done);
+      const details = e.target.closest('.btn-lead-details');
+      if (details) this.showDetails(details.dataset.leadId);
     });
+
+    // Ventana "Ver detalles"
+    const modal = document.getElementById('lead-detail-modal');
+    modal?.querySelector('.modal-close')?.addEventListener('click', () => modal.close());
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) modal.close();
+      const done = e.target.closest('.btn-lead-done');
+      if (done) this.markDelivered(done).then(ok => { if (ok) modal.close(); });
+    });
+  },
+
+  // La cotización guarda en "message" la línea "Producto: X (Pintura: Y)" + el mensaje del cliente
+  parseMessage(lead) {
+    const lines = String(lead.message || '').split('\n');
+    let productLine = '';
+    if (lines[0]?.startsWith('Producto:')) productLine = lines.shift();
+    const paint = productLine.match(/\(Pintura: ([^)]+)\)/)?.[1] || '';
+    const productFromText = productLine.replace(/^Producto:\s*/, '').replace(/\s*\(Pintura: [^)]+\)\s*$/, '');
+    return {
+      product: lead.products?.name || productFromText || '',
+      paint,
+      text: lines.join('\n').trim()
+    };
+  },
+
+  detailRow(label, value, extraClass = '') {
+    return h('div', { className: `lead-detail-row ${extraClass}`.trim() },
+      h('span', { className: 'lead-detail-label' }, label),
+      h('span', { className: 'lead-detail-value' }, value || '—'));
+  },
+
+  showDetails(leadId) {
+    const lead = this.leads.find(l => String(l.id) === String(leadId));
+    const modal = document.getElementById('lead-detail-modal');
+    const body = document.getElementById('lead-detail-body');
+    if (!lead || !modal || !body) return;
+
+    const info = this.parseMessage(lead);
+    const phone = lead.phone || '';
+    const date = new Date(lead.created_at).toLocaleString('es-PR', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+
+    document.getElementById('lead-detail-title').textContent = `Cotización de ${lead.name}`;
+    body.replaceChildren(
+      h('div', { className: 'lead-detail-section' },
+        h('h3', {}, '🪵 Lo que pidió'),
+        this.detailRow('Producto', info.product),
+        this.detailRow('Pintura / Color', info.paint || 'No eligió (o el producto no tiene pinturas)'),
+        this.detailRow('Pueblo / Municipio', lead.municipalities?.name || 'No especificado')
+      ),
+      h('div', { className: 'lead-detail-section' },
+        h('h3', {}, '💬 Mensaje del cliente'),
+        h('p', { className: 'lead-detail-message' }, info.text || 'El cliente no escribió un mensaje.')
+      ),
+      h('div', { className: 'lead-detail-section' },
+        h('h3', {}, '👤 Cliente'),
+        this.detailRow('Nombre', lead.name),
+        this.detailRow('Teléfono', phone ? h('a', { href: `tel:${phone.replace(/[^\d+]/g, '')}` }, phone) : ''),
+        this.detailRow('Email', lead.email ? h('a', { href: `mailto:${lead.email}` }, lead.email) : ''),
+        this.detailRow('Fecha', date),
+        this.detailRow('Estado', STATE_LABELS[lead.status] || lead.status)
+      ),
+      h('div', { className: 'lead-detail-actions' },
+        phone && h('a', {
+          className: 'order-action-btn whatsapp',
+          href: `https://wa.me/${toWhatsAppNumber(phone)}?text=${encodeURIComponent(this.getWhatsAppMessage(lead))}`,
+          target: '_blank', rel: 'noopener noreferrer'
+        }, '💬 WhatsApp'),
+        phone && h('a', { className: 'order-action-btn call', href: `tel:${phone.replace(/[^\d+]/g, '')}` }, '📞 Llamar'),
+        lead.status !== 'entregado' && h('button', {
+          type: 'button', className: 'btn-lead-done', dataset: { leadId: String(lead.id) }
+        }, '✓ Marcar como entregado')
+      )
+    );
+
+    modal.showModal();
   },
 
   async loadLeads() {
@@ -107,13 +186,21 @@ const AdminLeads = {
       h('td', { className: 'col-date' }, createdAt),
       h('td', { className: 'col-name', title: lead.message || '' },
         h('span', { className: 'lead-name' }, lead.name),
-        // Botón visible junto al nombre (las columnas de la derecha pueden quedar fuera de pantalla)
-        lead.status !== 'entregado' && h('button', {
-          type: 'button',
-          className: 'btn-lead-done',
-          dataset: { leadId: String(lead.id) },
-          title: 'Marcar como entregado y quitar de la lista'
-        }, '✓ Entregado')
+        // Botones visibles junto al nombre (las columnas de la derecha pueden quedar fuera de pantalla)
+        h('span', { className: 'lead-name-actions' },
+          h('button', {
+            type: 'button',
+            className: 'btn-lead-details',
+            dataset: { leadId: String(lead.id) },
+            title: 'Ver lo que pidió: producto, color, pueblo y mensaje'
+          }, '📋 Ver detalles'),
+          lead.status !== 'entregado' && h('button', {
+            type: 'button',
+            className: 'btn-lead-done',
+            dataset: { leadId: String(lead.id) },
+            title: 'Marcar como entregado y quitar de la lista'
+          }, '✓ Entregado')
+        )
       ),
       h('td', { className: 'col-contact' },
         phone ? h('a', { href: `tel:${phone.replace(/[^\d+]/g, '')}` }, phone) : '—',
@@ -164,8 +251,9 @@ const AdminLeads = {
     const leadId = btn.dataset.leadId;
     const lead = this.leads.find(l => String(l.id) === leadId);
     const name = lead?.name || 'este cliente';
-    if (!confirm(`¿Marcar la cotización de ${name} como entregada?\n\nSe quitará de la lista (podrás verla en el filtro "Entregado").`)) return;
+    if (!confirm(`¿Marcar la cotización de ${name} como entregada?\n\nSe quitará de la lista (podrás verla en el filtro "Entregado").`)) return false;
 
+    const originalText = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'Guardando...';
     try {
@@ -177,11 +265,13 @@ const AdminLeads = {
       row?.classList.add('lead-row-leaving');
       setTimeout(() => this.render(), 300);
       this.showMessage(`Cotización de ${name} marcada como entregada`, 'success');
+      return true;
     } catch (error) {
       console.error('Error marking lead delivered:', error);
       btn.disabled = false;
-      btn.textContent = '✓ Entregado';
+      btn.textContent = originalText;
       this.showMessage(`Error: ${error.message}`, 'error');
+      return false;
     }
   },
 
