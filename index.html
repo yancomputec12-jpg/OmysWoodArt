@@ -10,12 +10,14 @@
   <link rel="stylesheet" href="css/cart.css">
   <link rel="stylesheet" href="css/welcome.css">
   <link rel="stylesheet" href="css/featured.css">
+  <link rel="stylesheet" href="css/testimonials.css">
 </head>
 <body>
+  <!-- Los textos con data-i18n se traducen al inglés desde js/i18n-dict.js -->
   <nav class="navbar" role="navigation" aria-label="Menú principal">
     <div class="nav-container">
       <div class="nav-logo">
-        <a href="#inicio" aria-label="Ir al inicio">
+        <a href="#inicio" aria-label="Ir al inicio" data-i18n-aria="nav.home.aria">
           <img src="assets/logo-sello.png" alt="Omy's Wood Art" width="56" height="56" class="logo-img">
         </a>
       </div>
@@ -24,6 +26,10 @@
         <a href="#quienes-somos" class="nav-link" data-i18n="nav.nosotros">Nosotros</a>
         <a href="#catalogo" class="nav-link" data-i18n="nav.catalogo">Productos</a>
         <button id="theme-toggle" class="theme-btn" aria-label="Cambiar tema" data-i18n="nav.theme">Oscuro</button>
+        <!-- Botón de música: aparece si se eligió "Activar" en el panel de bienvenida -->
+        <span id="music-control" class="nav-music" style="display: none;">
+          <button type="button" id="music-toggle" class="music-btn" aria-label="Música de fondo" title="Música de fondo"></button>
+        </span>
       </div>
     </div>
   </nav>
@@ -32,15 +38,13 @@
     <div class="hero-banner">
       <picture>
         <source media="(max-width: 768px)" srcset="assets/hero-banner.jpg">
-        <img src="assets/hero-banner.jpg" alt="Trabajo de carpintería a medida" class="hero-image">
+        <img src="assets/hero-banner.jpg" alt="Trabajo de carpintería a medida" class="hero-image" data-i18n-alt="hero.image.alt">
       </picture>
     </div>
     <div class="hero-content">
       <h1 class="hero-title" data-i18n="hero.title">De la madera a la obra.</h1>
       <p class="hero-subtitle" data-i18n="hero.subtitle">Construimos juntos. Creamos para durar.</p>
-      <a href="https://wa.me/17875550123" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" aria-label="Contactar por WhatsApp" data-i18n="hero.whatsapp">
-        Contactar por WhatsApp
-      </a>
+      <a href="https://wa.me/19395992658" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" data-i18n="hero.whatsapp">Contactar por WhatsApp</a>
     </div>
   </header>
 
@@ -62,17 +66,45 @@
     <div class="container">
       <header class="section-header">
         <h2 class="section-title" data-i18n="section.catalogo">Todos los productos</h2>
-        <p class="section-subtitle">Descubre nuestras creaciones</p>
+        <p class="section-subtitle" data-i18n="section.catalogo.sub">Descubre nuestras creaciones</p>
       </header>
       <div class="catalog-controls">
         <select id="category-filter" class="catalog-filter">
-          <option value="">Todas las categorías</option>
+          <option value="" data-i18n="catalog.filter.all">Todas las categorías</option>
         </select>
-        <input type="search" id="search-input" class="catalog-search" placeholder="Buscar productos...">
+        <input type="search" id="search-input" class="catalog-search" placeholder="Buscar productos..." data-i18n-placeholder="catalog.search" data-i18n-aria="catalog.search" aria-label="Buscar productos...">
       </div>
       <div id="catalog-grid" class="catalog-grid"></div>
       <div id="catalog-empty" class="catalog-empty" style="display: none;">
-        <p>No hay productos disponibles en este momento. Vuelve pronto.</p>
+        <p data-i18n="catalog.empty">No hay productos disponibles en este momento. Vuelve pronto.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="testimonios" class="section">
+    <div class="container">
+      <header class="section-header">
+        <h2 class="section-title" data-i18n="section.testimonios">Testimonios</h2>
+        <p class="section-subtitle" data-i18n="section.testimonios.sub">Lo que dicen nuestros clientes</p>
+      </header>
+      <!-- Carrusel: muestra 4 (computadora), 2 (tableta) o 1 (celular) y rota solo -->
+      <div id="testimonials-carousel" class="tc" hidden>
+        <button type="button" class="tc-nav tc-prev" aria-label="Reseña anterior" data-i18n-aria="testimonials.prev">‹</button>
+        <div class="tc-viewport">
+          <div id="testimonials-grid" class="tc-track"></div>
+        </div>
+        <button type="button" class="tc-nav tc-next" aria-label="Siguiente reseña" data-i18n-aria="testimonials.next">›</button>
+        <div class="tc-dots" id="testimonials-dots"></div>
+      </div>
+      <div id="testimonials-empty" class="catalog-empty" style="display: none;">
+        <p data-i18n="testimonials.empty">No hay testimonios disponibles en este momento.</p>
+      </div>
+
+      <div class="review-cta">
+        <button type="button" id="review-open-btn" class="btn review-cta-btn">
+          <span data-i18n="review.cta.question">¿Tienes una opinión?</span>
+          <strong data-i18n="review.cta.button">Deja tu reseña</strong>
+        </button>
       </div>
     </div>
   </section>
@@ -81,16 +113,30 @@
     <div class="container">
       <header class="section-header">
         <h2 class="section-title" data-i18n="section.quienes-somos">Quiénes Somos</h2>
-        <p class="section-subtitle">Carpintería a medida en Puerto Rico, operada por un matrimonio</p>
       </header>
-      <div class="grid grid-2">
+      <div class="about-layout">
+        <figure class="about-photo">
+          <div class="about-photo-frame">
+            <img src="assets/nosotros.jpg" alt="Los fundadores de Omy's Wood Art" data-i18n-alt="about.photo.alt" width="900" height="1349" loading="lazy">
+          </div>
+          <figcaption class="about-photo-caption">
+            <span class="about-photo-name">Omy's Wood Art</span>
+            <span data-i18n="about.photo.caption">Un matrimonio · Un taller en Orocovis, PR</span>
+          </figcaption>
+        </figure>
+
+        <div class="about-content">
+          <p class="about-intro" data-i18n="about.intro">En Omy's Wood Art diseñamos y fabricamos muebles y estructuras en madera a la medida en el corazón de Puerto Rico, Orocovis. Con una década de trayectoria, trabajamos la madera con dedicación y precisión para crear piezas funcionales, duraderas y con acabados cálidos que transforman cada espacio según tu estilo y necesidad.</p>
+      <div class="about-cards">
         <div class="card scroll-reveal">
-          <h3>Nuestra Historia</h3>
-          <p>Construimos muebles y piezas únicas con dedicación artesanal, cuidando cada detalle desde la selección de la madera hasta el acabado final.</p>
+          <h3 data-i18n="about.story.title">Nuestra Historia</h3>
+          <p data-i18n="about.story.text">En Omy's Wood Art somos un matrimonio que trabaja mano a mano, uniendo amor por el oficio y dedicación en cada pieza de madera. Desde la primera idea y el boceto hasta el corte, el lijado y el acabado final, compartimos cada paso del proceso en nuestro taller. Creemos que trabajar juntos nos permite cuidar cada detalle con paciencia y compromiso, transformando la madera en muebles y estructuras a la medida que llevan calidez, durabilidad y corazón a tu espacio.</p>
         </div>
         <div class="card scroll-reveal">
-          <h3>Nuestro Compromiso</h3>
-          <p>Trabajamos juntos con nuestros clientes para crear piezas que perduren en el tiempo, con calidad y cariño en cada proyecto.</p>
+          <h3 data-i18n="about.commitment.title">Nuestro Compromiso</h3>
+          <p data-i18n="about.commitment.text">Trabajamos juntos con nuestros clientes para crear piezas que perduren en el tiempo, con calidad y cariño en cada proyecto.</p>
+        </div>
+      </div>
         </div>
       </div>
     </div>
@@ -100,16 +146,28 @@
     <div class="container">
       <header class="section-header">
         <h2 class="section-title" data-i18n="section.servicios">Servicios</h2>
-        <p class="section-subtitle">Soluciones completas en carpintería a medida</p>
+        <p class="section-subtitle" data-i18n="section.servicios.sub">Soluciones completas en carpintería a medida</p>
       </header>
-      <div class="card scroll-reveal">
-        <ul class="services-list">
-          <li>Muebles a medida</li>
-          <li>Soluciones para espacios</li>
-          <li>Comercial</li>
-          <li>Piezas de diseño</li>
-          <li>Instalación y terminación</li>
-        </ul>
+      <div class="services-layout">
+        <div class="card scroll-reveal services-card">
+          <ul class="services-list">
+            <li data-i18n="service.1">Muebles a medida</li>
+            <li data-i18n="service.2">Soluciones para espacios</li>
+            <li data-i18n="service.3">Comercial</li>
+            <li data-i18n="service.4">Piezas de diseño</li>
+            <li data-i18n="service.5">Instalación y terminación</li>
+          </ul>
+        </div>
+
+        <figure class="about-photo services-photo">
+          <div class="about-photo-frame">
+            <img src="assets/servicios.jpg" alt="Atención personalizada en Omy's Wood Art" data-i18n-alt="services.photo.alt" width="900" height="1349" loading="lazy">
+          </div>
+          <figcaption class="about-photo-caption">
+            <span class="about-photo-name" data-i18n="services.photo.title">Atención personalizada</span>
+            <span data-i18n="services.photo.caption">De la idea a la instalación</span>
+          </figcaption>
+        </figure>
       </div>
     </div>
   </section>
@@ -118,38 +176,37 @@
     <div class="container">
       <header class="section-header">
         <h2 class="section-title" data-i18n="section.proceso">Proceso</h2>
-        <p class="section-subtitle">Así creamos tus proyectos paso a paso</p>
+        <p class="section-subtitle" data-i18n="section.proceso.sub">Así creamos tus proyectos paso a paso</p>
       </header>
-      <div class="grid grid-3">
-        <div class="card scroll-reveal">
-          <h3 data-i18n="proceso.step1.title">1. Consulta</h3>
-          <p data-i18n="proceso.step1.desc">Escuchamos tus ideas y necesidades para entender tu proyecto.</p>
-        </div>
-        <div class="card scroll-reveal">
-          <h3 data-i18n="proceso.step2.title">2. Diseño y Presupuesto</h3>
-          <p data-i18n="proceso.step2.desc">Desarrollamos el diseño y te presentamos una cotización detallada.</p>
-        </div>
-        <div class="card scroll-reveal">
-          <h3 data-i18n="proceso.step3.title">3. Fabricación</h3>
-          <p data-i18n="proceso.step3.desc">Creamos tu pieza a mano con maderas seleccionadas y acabados de calidad.</p>
-        </div>
-        <div class="card scroll-reveal">
-          <h3 data-i18n="proceso.step4.title">4. Entrega e Instalación</h3>
-          <p data-i18n="proceso.step4.desc">Entregamos e instalamos tu proyecto con cuidado profesional.</p>
-        </div>
-      </div>
-    </div>
-  </section>
+      <div class="process-layout">
+        <figure class="about-photo process-photo">
+          <div class="about-photo-frame">
+            <img src="assets/proceso.jpg" alt="Omy's Wood Art trabajando en el taller" data-i18n-alt="process.photo.alt" width="900" height="1349" loading="lazy">
+          </div>
+          <figcaption class="about-photo-caption">
+            <span class="about-photo-name" data-i18n="process.photo.title">Manos a la obra</span>
+            <span data-i18n="process.photo.caption">Cada pieza hecha en nuestro taller</span>
+          </figcaption>
+        </figure>
 
-  <section id="testimonios" class="section">
-    <div class="container">
-      <header class="section-header">
-        <h2 class="section-title" data-i18n="section.testimonios">Testimonios</h2>
-        <p class="section-subtitle">Lo que dicen nuestros clientes</p>
-      </header>
-      <div id="testimonials-grid" class="grid grid-2"></div>
-      <div id="testimonials-empty" class="catalog-empty" style="display: none;">
-        <p>No hay testimonios disponibles en este momento.</p>
+        <div class="process-steps">
+          <div class="card scroll-reveal">
+            <h3 data-i18n="proceso.step1.title">1. Consulta</h3>
+            <p data-i18n="proceso.step1.desc">Escuchamos tus ideas y necesidades para entender tu proyecto.</p>
+          </div>
+          <div class="card scroll-reveal">
+            <h3 data-i18n="proceso.step2.title">2. Diseño y Presupuesto</h3>
+            <p data-i18n="proceso.step2.desc">Desarrollamos el diseño y te presentamos una cotización detallada.</p>
+          </div>
+          <div class="card scroll-reveal">
+            <h3 data-i18n="proceso.step3.title">3. Fabricación</h3>
+            <p data-i18n="proceso.step3.desc">Creamos tu pieza a mano con maderas seleccionadas y acabados de calidad.</p>
+          </div>
+          <div class="card scroll-reveal">
+            <h3 data-i18n="proceso.step4.title">4. Entrega e Instalación</h3>
+            <p data-i18n="proceso.step4.desc">Entregamos e instalamos tu proyecto con cuidado profesional.</p>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -159,21 +216,26 @@
       <div class="footer-content">
         <div class="footer-section">
           <h3>Omy's Wood Art</h3>
-          <p>Carpintería a medida en Puerto Rico</p>
-          <p>Construimos juntos. Creamos para durar.</p>
+          <p data-i18n="footer.tagline">Carpintería a medida en Puerto Rico</p>
+          <p data-i18n="hero.subtitle">Construimos juntos. Creamos para durar.</p>
         </div>
         <div class="footer-section">
           <h4 data-i18n="footer.contacto">Contacto</h4>
-          <p>WhatsApp: 17875550123</p>
-          <p>Email: omyswoodarts@gmail.com</p>
+          <p><span data-i18n="footer.phone">WhatsApp / Tel:</span> <a href="https://wa.me/19395992658" target="_blank" rel="noopener noreferrer">939-599-2658</a></p>
+          <p><span data-i18n="footer.email">Email:</span> <a href="mailto:omyswoodart@gmail.com">Omyswoodart@gmail.com</a></p>
         </div>
         <div class="footer-section">
           <h4 data-i18n="footer.redes">Redes</h4>
-          <p>@Omyswoodart</p>
+          <p>Instagram: <a href="https://www.instagram.com/omys_wood_art" target="_blank" rel="noopener noreferrer">@omys_wood_art</a></p>
+        </div>
+        <div class="footer-section">
+          <h4 data-i18n="footer.creator">Creador de la página</h4>
+          <p>Yan O. Cruz</p>
+          <p><span data-i18n="footer.orderSite">Ordena tu página web:</span> <a href="https://wa.me/19394258859" target="_blank" rel="noopener noreferrer">939-425-8859</a></p>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>© 2026 Omy's Wood Art. Puerto Rico. <a href="admin/index.html" style="color: var(--muted); text-decoration: none; font-size: 0.875rem; opacity: 0.7;" data-i18n="footer.admin">Admin</a></p>
+        <p><span data-i18n="footer.rights">© 2026 Omy's Wood Art. Puerto Rico.</span> <a href="admin/index.html" style="color: var(--muted); text-decoration: none; font-size: 0.875rem; opacity: 0.7;" data-i18n="footer.admin">Admin</a></p>
       </div>
     </div>
   </footer>
@@ -181,8 +243,56 @@
   <!-- Product Detail Modal -->
   <dialog id="product-modal" class="product-modal">
     <div class="product-modal-content">
-      <button class="product-modal-close" aria-label="Cerrar">&times;</button>
+      <button class="product-modal-close" aria-label="Cerrar" data-i18n-aria="modal.close">&times;</button>
       <div class="product-modal-body"></div>
+    </div>
+  </dialog>
+
+  <!-- Formulario "Deja tu reseña" (las reseñas quedan pendientes hasta que el admin las aprueba) -->
+  <dialog id="review-modal" class="product-modal review-modal" aria-labelledby="review-title">
+    <div class="product-modal-content">
+      <button type="button" class="product-modal-close" aria-label="Cerrar" data-i18n-aria="modal.close">&times;</button>
+      <form id="review-form" class="review-form" novalidate>
+        <h2 id="review-title" class="review-title" data-i18n="review.title">Deja tu reseña</h2>
+        <p class="review-intro" data-i18n="review.intro">Cuéntanos cómo fue tu experiencia con Omy's Wood Art.</p>
+
+        <div class="review-field">
+          <span class="review-label" id="review-rating-label" data-i18n="review.rating">Tu calificación *</span>
+          <div class="review-stars" id="review-stars" role="radiogroup" aria-labelledby="review-rating-label">
+            <button type="button" data-value="1" aria-label="1">★</button>
+            <button type="button" data-value="2" aria-label="2">★</button>
+            <button type="button" data-value="3" aria-label="3">★</button>
+            <button type="button" data-value="4" aria-label="4">★</button>
+            <button type="button" data-value="5" aria-label="5">★</button>
+          </div>
+        </div>
+
+        <div class="review-field">
+          <label for="review-name" class="review-label" data-i18n="review.name">Tu nombre *</label>
+          <input type="text" id="review-name" maxlength="80" autocomplete="name">
+        </div>
+
+        <div class="review-field">
+          <label for="review-project" class="review-label" data-i18n="review.project">¿Qué te hicimos? (opcional)</label>
+          <input type="text" id="review-project" maxlength="80" placeholder="Ej: Mesa de comedor" data-i18n-placeholder="review.projectPlaceholder">
+        </div>
+
+        <div class="review-field">
+          <label for="review-text" class="review-label" data-i18n="review.text">Tu reseña *</label>
+          <textarea id="review-text" rows="4" maxlength="600" placeholder="¿Qué te pareció el trabajo, el trato, la entrega…?" data-i18n-placeholder="review.textPlaceholder"></textarea>
+          <span class="review-counter" id="review-counter">0 / 600</span>
+        </div>
+
+        <!-- Campo trampa anti-spam (las personas no lo ven) -->
+        <div class="order-form-honeypot" aria-hidden="true">
+          <label for="review-website">Sitio web</label>
+          <input type="text" id="review-website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <p class="review-note" data-i18n="review.note">Tu reseña aparecerá en la página después de que la revisemos.</p>
+        <button type="submit" id="review-submit" class="btn review-submit" data-i18n="review.submit">Enviar reseña</button>
+        <div id="review-message" class="quote-form-message" role="status"></div>
+      </form>
     </div>
   </dialog>
 
@@ -193,7 +303,7 @@
         <p class="welcome-eyebrow" data-i18n="welcome.eyebrow">Bienvenido a Omy's Wood Art</p>
         <h2 id="welcome-title" class="welcome-title" data-i18n="welcome.title">Personaliza tu visita</h2>
       </div>
-      <button type="button" id="welcome-close" class="welcome-close" aria-label="Cerrar">&times;</button>
+      <button type="button" id="welcome-close" class="welcome-close" aria-label="Cerrar" data-i18n-aria="welcome.close">&times;</button>
     </div>
 
     <div class="welcome-body">
@@ -243,10 +353,6 @@
     </div>
   </dialog>
 
-  <!-- Music Control -->
-  <div id="music-control" class="music-control" style="display: none;">
-    <button id="music-toggle" class="music-btn" aria-label="Música de fondo">♪ Música</button>
-  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
@@ -254,6 +360,7 @@
   <script type="module" src="js/site-content.js"></script>
   <script type="module" src="js/catalog.js"></script>
   <script type="module" src="js/testimonios.js"></script>
+  <script type="module" src="js/review-form.js"></script>
   <script type="module" src="js/cart.js"></script>
   <script src="js/theme.js"></script>
   <script type="module" src="js/welcome.js"></script>
