@@ -195,6 +195,7 @@ alter table public.order_items add column if not exists paint_name text not null
 alter table public.order_items add column if not exists size_id bigint references public.product_sizes(id) on delete set null;
 alter table public.order_items add column if not exists size_name text not null default '';
 alter table public.paints add column if not exists image_url text not null default '';  -- foto de la pintura / marca
+alter table public.product_sizes add column if not exists image_url text not null default '';  -- foto de cada medida
 create index if not exists idx_product_sizes_product on public.product_sizes(product_id);
 alter table public.leads alter column status set default 'nuevo';
 update public.leads set status = 'nuevo' where status = 'new';

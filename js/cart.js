@@ -171,7 +171,7 @@ const Cart = {
         sizeName: size ? size.label : '',
         // Precio de referencia; el precio final lo calcula el servidor
         price: (Number(size ? size.price : product.price) || 0) + (Number(paint?.extra_price) || 0),
-        image: product.images?.[0] || 'assets/hero-banner.jpg',
+        image: (size?.image_url && /^https:\/\//i.test(size.image_url) ? size.image_url : product.images?.[0]) || 'assets/hero-banner.jpg',
         qty: 1
       });
     }

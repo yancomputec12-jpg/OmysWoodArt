@@ -77,10 +77,16 @@ const AdminProducts = {
     const query = (fields) => supabase.from('products').select(fields)
       .order('sort_order', { ascending: true })
       .order('id', { ascending: true });
-    const sizes = 'product_sizes ( id, label, price, length_cm, width_cm, height_cm, weight_kg, active, sort_order )';
+    const sizeCols = 'id, label, price, length_cm, width_cm, height_cm, weight_kg, active, sort_order';
+    let sizes = `product_sizes ( ${sizeCols}, image_url )`;
     try {
-      // Con tamaños; si la tabla product_sizes aún no existe, sin ellos
+      // Con tamaños y sus fotos; si falta la columna de fotos o la tabla en Supabase, sin ellas
       let result = await query(`${base}, is_new, is_popular, ${sizes}`);
+      SizesEditor.photosAvailable = !(result.error && /image_url/.test(result.error.message || ''));
+      if (!SizesEditor.photosAvailable) {
+        sizes = `product_sizes ( ${sizeCols} )`;
+        result = await query(`${base}, is_new, is_popular, ${sizes}`);
+      }
       const sizesAvailable = !(result.error && /product_sizes/.test(result.error.message || ''));
       if (!sizesAvailable) result = await query(`${base}, is_new, is_popular`);
       SizesEditor.setAvailable(sizesAvailable);

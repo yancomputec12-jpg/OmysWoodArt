@@ -19,6 +19,14 @@ export function fromPrice(product) {
   return Math.min(...sizes.map(s => Number(s.price) || 0));
 }
 
+const isSafePhoto = (url) => typeof url === 'string' && /^(https:\/\/|assets\/)/i.test(url);
+
+// Foto de la medida; si no tiene, la foto principal del producto
+export function sizePhoto(size, product) {
+  if (isSafePhoto(size?.image_url)) return size.image_url;
+  return product?.images?.[0] || 'assets/hero-banner.jpg';
+}
+
 // "150 × 90 × 75 cm" (usa las medidas del producto si el tamaño no tiene alguna)
 function dimensionsText(size, product) {
   const n = (v) => (Number(v) > 0 ? String(Number(v)) : '');
@@ -50,13 +58,19 @@ export function renderSizePicker(container, sizes, onChange, product = null) {
 
   const rows = sizes.map(size => {
     const dims = dimensionsText(size, product);
+    const photo = h('img', { className: 'size-option-photo', src: sizePhoto(size, product), alt: '', loading: 'lazy' });
+    photo.addEventListener('error', () => { photo.src = 'assets/hero-banner.jpg'; }, { once: true });
+
     const row = h('button', { type: 'button', className: 'size-option', role: 'radio', 'aria-checked': 'false' },
-      h('span', { className: 'size-option-radio', 'aria-hidden': 'true' }),
+      h('span', { className: 'size-option-media' },
+        photo,
+        h('span', { className: 'size-option-check', 'aria-hidden': 'true' }, '✓')
+      ),
       h('span', { className: 'size-option-info' },
         h('span', { className: 'size-option-label' }, size.label),
-        dims && h('span', { className: 'size-option-dims' }, dims)
-      ),
-      h('span', { className: 'size-option-price' }, `$${formatMoney(size.price)}`)
+        dims && h('span', { className: 'size-option-dims' }, dims),
+        h('span', { className: 'size-option-price' }, `$${formatMoney(size.price)}`)
+      )
     );
     row.addEventListener('click', () => select(size, row));
     return row;

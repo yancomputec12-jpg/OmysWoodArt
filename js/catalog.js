@@ -82,20 +82,21 @@ function queryProducts(fields) {
     .order('id', { ascending: true }); // mismo "Orden": primero el que se creó antes
 }
 
-const SIZE_FIELDS = 'product_sizes ( id, label, price, length_cm, width_cm, height_cm, weight_kg, active, sort_order )';
+const SIZE_COLS = 'id, label, price, length_cm, width_cm, height_cm, weight_kg, active, sort_order';
 
 async function loadProducts() {
   try {
-    // Se intenta con todo; si la BD aún no tiene tamaños o "nuevo/popular", se carga sin eso
+    // Se intenta con todo; si la BD aún no tiene fotos de medidas, tamaños o "nuevo/popular", se carga sin eso
     const attempts = [
-      `${PRODUCT_FIELDS}, is_new, is_popular, ${SIZE_FIELDS}`,
+      `${PRODUCT_FIELDS}, is_new, is_popular, product_sizes ( ${SIZE_COLS}, image_url )`,
+      `${PRODUCT_FIELDS}, is_new, is_popular, product_sizes ( ${SIZE_COLS} )`,
       `${PRODUCT_FIELDS}, is_new, is_popular`,
       PRODUCT_FIELDS
     ];
     const [paints, firstTry] = await Promise.all([loadPaints(), queryProducts(attempts[0])]);
 
     let result = firstTry;
-    for (let i = 1; result.error && /product_sizes|is_new|is_popular/.test(result.error.message || '') && i < attempts.length; i++) {
+    for (let i = 1; result.error && /product_sizes|image_url|is_new|is_popular/.test(result.error.message || '') && i < attempts.length; i++) {
       result = await queryProducts(attempts[i]);
     }
 

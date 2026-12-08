@@ -5,7 +5,7 @@
 import supabase, { invokeFunction, formatMoney } from './supabase-client.js';
 import { fillSelect } from './dom.js';
 import { renderPaintPicker } from './paint-picker.js';
-import { renderSizePicker, sizeOptionsFor } from './size-picker.js';
+import { renderSizePicker, sizeOptionsFor, sizePhoto } from './size-picker.js';
 import { t } from './i18n.js';
 
 const WHATSAPP_NUMBER = '19395992658'; // 939-599-2658
@@ -139,6 +139,9 @@ export function openProductModal(product) {
 
   renderSizePicker($('[data-field="sizes"]'), product.sizeOptions || sizeOptionsFor(product), (size) => {
     currentSize = size;
+    // La foto grande cambia a la de la medida elegida (si tiene)
+    const photo = sizePhoto(size, product);
+    if (image.getAttribute('src') !== photo) image.src = photo;
     update();
   }, product);
   renderPaintPicker($('[data-field="paints"]'), product.paintOptions || [], (paint) => {

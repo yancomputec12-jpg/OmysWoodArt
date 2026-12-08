@@ -1,8 +1,11 @@
 // Editor de tamaños dentro del formulario de productos (Admin → Productos).
-// Cada tamaño tiene: nombre (ej. "Para 4 personas"), precio y medidas (opcionales).
+// Cada tamaño tiene: foto (opcional), nombre (ej. "Para 4 personas"), precio y medidas (opcionales).
 // Se guarda en la tabla "product_sizes" después de guardar el producto.
 import supabase from '../supabase-client.js';
 import { h } from '../dom.js';
+import { compressImage, baseName, adminSrc } from './image-utils.js';
+
+const PHOTO_BUCKET = 'product-images';
 
 const num = (value) => {
   const n = parseFloat(value);
@@ -10,8 +13,9 @@ const num = (value) => {
 };
 
 const SizesEditor = {
-  originalIds: [],   // tamaños que tenía el producto al abrir el formulario
-  available: true,   // false si la tabla product_sizes aún no existe en Supabase
+  originalIds: [],        // tamaños que tenía el producto al abrir el formulario
+  available: true,        // false si la tabla product_sizes aún no existe en Supabase
+  photosAvailable: true,  // false si la columna product_sizes.image_url aún no existe
   bound: false,
 
   list() {
@@ -27,8 +31,32 @@ const SizesEditor = {
       row.querySelector('.size-label-input')?.focus();
     });
     this.list()?.addEventListener('click', (e) => {
-      const btn = e.target.closest('.size-remove-btn');
-      if (btn) btn.closest('.size-row')?.remove();
+      const row = e.target.closest('.size-row');
+      if (!row) return;
+      if (e.target.closest('.size-remove-btn')) {
+        if (row._preview) URL.revokeObjectURL(row._preview);
+        row.remove();
+      }
+      if (e.target.closest('.size-photo-remove')) {
+        e.preventDefault();
+        if (row._preview) URL.revokeObjectURL(row._preview);
+        row._file = null;
+        row._preview = null;
+        row.dataset.imageUrl = '';
+        this.paintPhoto(row);
+      }
+    });
+    // Foto elegida: se muestra ya, y se sube al guardar el producto
+    this.list()?.addEventListener('change', async (e) => {
+      if (!e.target.matches('.size-photo-input')) return;
+      const row = e.target.closest('.size-row');
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!row || !file || !file.type.startsWith('image/')) return;
+      if (row._preview) URL.revokeObjectURL(row._preview);
+      row._file = await compressImage(file, { maxWidth: 1000, maxHeight: 1000, quality: 0.82 });
+      row._preview = URL.createObjectURL(row._file);
+      this.paintPhoto(row);
     });
   },
 
@@ -52,10 +80,26 @@ const SizesEditor = {
     );
   },
 
+  // Casilla de foto del tamaño: foto (tocar = cambiar, ✕ = quitar) o "📷 Foto"
+  paintPhoto(row) {
+    const box = row.querySelector('.size-photo');
+    if (!box) return;
+    const src = row._preview || (row.dataset.imageUrl ? adminSrc(row.dataset.imageUrl) : '');
+    const input = h('input', { type: 'file', className: 'size-photo-input', accept: 'image/*', hidden: true, disabled: !this.photosAvailable });
+    box.replaceChildren(
+      h('label', { className: `size-photo-pick${src ? ' has-photo' : ''}`, title: src ? 'Toca para cambiar la foto' : 'Subir foto de esta medida' },
+        src ? h('img', { src, alt: 'Foto de la medida' }) : [h('span', {}, '📷'), h('small', {}, 'Foto')],
+        input
+      ),
+      src && h('button', { type: 'button', className: 'size-photo-remove', 'aria-label': 'Quitar foto', title: 'Quitar foto' }, '✕')
+    );
+  },
+
   row(size) {
     const val = (v) => (v === null || v === undefined ? '' : String(Number(v)));
-    return h('div', { className: 'size-row', dataset: { id: size.id ? String(size.id) : '' } },
-      this.field('size-field-label', 'Nombre del tamaño *', {
+    const row = h('div', { className: 'size-row', dataset: { id: size.id ? String(size.id) : '', imageUrl: size.image_url || '' } },
+      h('div', { className: 'size-photo' }),
+      this.field('size-field-label', 'Nombre de la medida *', {
         type: 'text', className: 'size-label-input', value: size.label || '', maxLength: 60, placeholder: 'Ej: Para 4 personas'
       }),
       this.field('size-field-price', 'Precio ($) *', {
@@ -65,13 +109,16 @@ const SizesEditor = {
       this.field('', 'Ancho (cm)', { type: 'number', className: 'size-width-input', value: val(size.width_cm), min: '0', step: '0.1' }),
       this.field('', 'Alto (cm)', { type: 'number', className: 'size-height-input', value: val(size.height_cm), min: '0', step: '0.1' }),
       this.field('', 'Peso (kg)', { type: 'number', className: 'size-weight-input', value: val(size.weight_kg), min: '0', step: '0.1' }),
-      h('button', { type: 'button', className: 'btn-icon btn-delete size-remove-btn', 'aria-label': 'Quitar tamaño', title: 'Quitar tamaño' }, '🗑️')
+      h('button', { type: 'button', className: 'btn-icon btn-delete size-remove-btn', 'aria-label': 'Quitar medida', title: 'Quitar medida' }, '🗑️')
     );
+    this.paintPhoto(row);
+    return row;
   },
 
   // Llena el editor con los tamaños del producto (o vacío para uno nuevo)
   reset(sizes = []) {
     this.bind();
+    this.list()?.querySelectorAll('.size-row').forEach(r => { if (r._preview) URL.revokeObjectURL(r._preview); });
     const sorted = [...sizes].sort((a, b) => (a.sort_order - b.sort_order) || (a.id - b.id));
     this.originalIds = sorted.map(s => s.id);
     this.list()?.replaceChildren(...sorted.map(s => this.row(s)));
@@ -84,10 +131,9 @@ const SizesEditor = {
     for (const [i, row] of rows.entries()) {
       const label = row.querySelector('.size-label-input').value.trim();
       const price = num(row.querySelector('.size-price-input').value);
-      const empty = !label && price === null;
-      if (empty) continue; // fila vacía: se ignora
-      if (!label) return { error: `Escribe el nombre del tamaño #${i + 1}` };
-      if (price === null) return { error: `Escribe el precio del tamaño "${label}"` };
+      if (!label && price === null && !row._file) continue; // fila vacía: se ignora
+      if (!label) return { error: `Escribe el nombre de la medida #${i + 1}` };
+      if (price === null) return { error: `Escribe el precio de la medida "${label}"` };
       sizes.push({
         id: row.dataset.id ? Number(row.dataset.id) : null,
         label,
@@ -97,10 +143,20 @@ const SizesEditor = {
         height_cm: num(row.querySelector('.size-height-input').value),
         weight_kg: num(row.querySelector('.size-weight-input').value),
         sort_order: i + 1,
-        active: true
+        active: true,
+        image_url: row.dataset.imageUrl || '',
+        _file: row._file || null
       });
     }
     return { sizes };
+  },
+
+  async uploadPhoto(file, label) {
+    const ext = file.type === 'image/webp' ? 'webp' : (file.name.split('.').pop() || 'jpg');
+    const path = `sizes/${Date.now()}-${baseName(label)}.${ext}`;
+    const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+    if (error) throw new Error(`No se pudo subir la foto de "${label}": ${error.message}`);
+    return supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
   },
 
   // Guarda los tamaños del producto: borra los quitados, actualiza los existentes y crea los nuevos
@@ -114,7 +170,9 @@ const SizesEditor = {
       if (error) throw error;
     }
     for (const size of sizes) {
-      const { id, ...data } = size;
+      const { id, _file, ...data } = size;
+      if (_file && this.photosAvailable) data.image_url = await this.uploadPhoto(_file, data.label);
+      if (!this.photosAvailable) delete data.image_url;
       const query = id
         ? supabase.from('product_sizes').update(data).eq('id', id)
         : supabase.from('product_sizes').insert({ ...data, product_id: productId });

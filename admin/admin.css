@@ -2465,3 +2465,86 @@
   width: 52px;
   height: 52px;
 }
+
+/* Foto de cada medida (formulario de productos → Tamaños) */
+.size-row {
+  grid-template-columns: 76px repeat(4, 1fr);
+}
+
+.size-row .size-photo {
+  position: relative;
+  grid-row: span 2;
+  align-self: start;
+}
+
+.size-row .size-remove-btn {
+  grid-column: 5;
+}
+
+.size-photo-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border: 1px dashed var(--wood-light);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--wood);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.size-photo-pick small {
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.size-photo-pick.has-photo {
+  border-style: solid;
+  border-color: var(--line);
+}
+
+.size-photo-pick img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.size-photo-remove {
+  position: absolute;
+  top: -6px;
+  left: 58px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.size-photo-remove:hover {
+  background-color: #991b1b;
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 600px) {
+  .size-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .size-row .size-photo {
+    grid-row: auto;
+    grid-column: span 2;
+  }
+
+  .size-row .size-remove-btn {
+    grid-column: 2;
+  }
+}
