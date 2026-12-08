@@ -76,17 +76,22 @@ const AdminOrders = {
   async loadOrders() {
     // No refrescar mientras se escriben notas (se perdería el texto)
     if (document.activeElement?.matches?.('.order-notes-textarea')) return;
+    const query = (itemFields) => supabase
+      .from('orders')
+      .select(`
+        id, customer_name, customer_phone, notes, municipality_id,
+        subtotal, shipping_cost, total, status, admin_notes, created_at,
+        order_items ( ${itemFields} ),
+        municipalities ( name )
+      `)
+      .order('created_at', { ascending: false });
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select(`
-          id, customer_name, customer_phone, notes, municipality_id,
-          subtotal, shipping_cost, total, status, admin_notes, created_at,
-          order_items ( product_name, paint_name, unit_price, qty ),
-          municipalities ( name )
-        `)
-        .order('created_at', { ascending: false });
-
+      // Con el tamaño; si la columna size_name aún no existe en Supabase, sin ella
+      let result = await query('product_name, size_name, paint_name, unit_price, qty');
+      if (result.error && /size_name/.test(result.error.message || '')) {
+        result = await query('product_name, paint_name, unit_price, qty');
+      }
+      const { data, error } = result;
       if (error) throw error;
       this.orders = data || [];
       this.render();
@@ -162,7 +167,8 @@ const AdminOrders = {
         h('div', { className: 'order-products' },
           items.map(item => h('div', { className: 'order-product-item' },
             h('span', { className: 'order-product-name' },
-              item.paint_name ? `${item.product_name} — Pintura: ${item.paint_name}` : item.product_name),
+              [item.product_name, item.size_name && `Tamaño: ${item.size_name}`, item.paint_name && `Pintura: ${item.paint_name}`]
+                .filter(Boolean).join(' — ')),
             h('span', { className: 'order-product-qty' }, `x${item.qty} · $${formatMoney(item.unit_price)}`)
           ))
         ),
@@ -190,7 +196,7 @@ const AdminOrders = {
   getWhatsAppMessage(order) {
     const items = order.order_items || [];
     const itemsText = items
-      .map(i => `• ${i.product_name}${i.paint_name ? ` (${i.paint_name})` : ''} x${i.qty}`)
+      .map(i => `• ${i.product_name}${i.size_name ? ` – ${i.size_name}` : ''}${i.paint_name ? ` (${i.paint_name})` : ''} x${i.qty}`)
       .join('\n');
     const statusLabel = (STATUSES.find(([v]) => v === order.status) || [])[1] || order.status;
     return `Hola ${order.customer_name},\n\nTu pedido #${order.id}:\n${itemsText}\n\nTotal: $${formatMoney(order.total)}\n\nEstado: ${statusLabel}\n\nGracias por confiar en Omy's Wood Art.`;

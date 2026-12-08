@@ -93,26 +93,31 @@ export function computeShipping(params: {
 
 const isId = (v: string) => /^\d+$/.test(v);
 
-// Carga los productos y pinturas reales de la BD a partir de [{product_id, paint_id?, qty}]
-// y devuelve líneas con precio (producto + extra de pintura), nombres y medidas del servidor.
+const optionalId = (raw: unknown) =>
+  raw === null || raw === undefined || raw === "" ? null : String(raw);
+
+// Carga los productos, tamaños y pinturas reales de la BD a partir de
+// [{product_id, size_id?, paint_id?, qty}] y devuelve líneas con precio
+// (precio del tamaño o del producto + extra de pintura), nombres y medidas del servidor.
 // Se ignora cualquier precio que mande el cliente.
 export async function loadOrderLines(supabase: any, items: unknown) {
   if (!Array.isArray(items) || items.length === 0) {
     return { error: "El pedido no tiene productos" } as const;
   }
 
-  // Agrupa por producto + pintura
-  const groups = new Map<string, { productId: string; paintId: string | null; qty: number }>();
+  // Agrupa por producto + tamaño + pintura
+  type Group = { productId: string; sizeId: string | null; paintId: string | null; qty: number };
+  const groups = new Map<string, Group>();
   for (const item of items as any[]) {
     const productId = String(item?.product_id ?? "");
-    const rawPaint = item?.paint_id;
-    const paintId = rawPaint === null || rawPaint === undefined || rawPaint === "" ? null : String(rawPaint);
-    if (!isId(productId) || (paintId !== null && !isId(paintId))) {
-      return { error: "Producto o pintura inválida en el pedido" } as const;
+    const paintId = optionalId(item?.paint_id);
+    const sizeId = optionalId(item?.size_id);
+    if (!isId(productId) || (paintId !== null && !isId(paintId)) || (sizeId !== null && !isId(sizeId))) {
+      return { error: "Producto, tamaño o pintura inválida en el pedido" } as const;
     }
     const qty = Math.min(99, Math.max(1, Math.floor(Number(item?.qty) || 1)));
-    const key = `${productId}:${paintId ?? ""}`;
-    const group = groups.get(key) || { productId, paintId, qty: 0 };
+    const key = `${productId}:${sizeId ?? ""}:${paintId ?? ""}`;
+    const group = groups.get(key) || { productId, sizeId, paintId, qty: 0 };
     group.qty = Math.min(99, group.qty + qty);
     groups.set(key, group);
   }
@@ -120,7 +125,9 @@ export async function loadOrderLines(supabase: any, items: unknown) {
   const productIds = [...new Set([...groups.values()].map((g) => g.productId))];
   const { data: products, error } = await supabase
     .from("products")
-    .select("id, name, price, weight_kg, length_cm, width_cm, height_cm, product_paints ( paint_id )")
+    .select(`id, name, price, weight_kg, length_cm, width_cm, height_cm,
+      product_paints ( paint_id ),
+      product_sizes ( id, label, price, length_cm, width_cm, height_cm, weight_kg, active )`)
     .in("id", productIds)
     .eq("active", true);
 
@@ -148,7 +155,7 @@ export async function loadOrderLines(supabase: any, items: unknown) {
   let volumeCm3 = 0;
   const lines = [];
 
-  for (const { productId, paintId, qty } of groups.values()) {
+  for (const { productId, sizeId, paintId, qty } of groups.values()) {
     const p = productMap.get(productId);
     let paint: any = null;
 
@@ -161,13 +168,26 @@ export async function loadOrderLines(supabase: any, items: unknown) {
       }
     }
 
-    const unitPrice = round2(toNumber(p.price) + (paint ? toNumber(paint.extra_price) : 0));
+    // Tamaño: si el producto tiene tamaños activos, hay que elegir uno de ellos
+    const sizes = (p.product_sizes || []).filter((s: any) => s.active);
+    let size: any = null;
+    if (sizes.length) {
+      size = sizes.find((s: any) => String(s.id) === sizeId);
+      if (!size) return { error: `Elige un tamaño para ${p.name}` } as const;
+    }
+
+    // Medidas del tamaño si las tiene; si no, las del producto
+    const dim = (key: string, fallback: number) => toNumber(size?.[key] ?? p[key], fallback) || toNumber(p[key], fallback);
+    const basePrice = size ? toNumber(size.price) : toNumber(p.price);
+    const unitPrice = round2(basePrice + (paint ? toNumber(paint.extra_price) : 0));
     subtotal += unitPrice * qty;
-    weightKg += toNumber(p.weight_kg, 1) * qty;
-    volumeCm3 += toNumber(p.length_cm, 30) * toNumber(p.width_cm, 20) * toNumber(p.height_cm, 10) * qty;
+    weightKg += dim("weight_kg", 1) * qty;
+    volumeCm3 += dim("length_cm", 30) * dim("width_cm", 20) * dim("height_cm", 10) * qty;
     lines.push({
       product_id: p.id,
       product_name: p.name || "",
+      size_id: size ? size.id : null,
+      size_name: size ? size.label : "",
       paint_id: paint ? paint.id : null,
       paint_name: paint ? paint.name : "",
       unit_price: unitPrice,

@@ -3,6 +3,7 @@ import { h, fillSelect } from '../dom.js';
 import { compressImage, baseName, slugify, adminSrc, flashMessage } from './image-utils.js';
 import AdminCategories from './categories.js';
 import AdminPaints from './paints.js';
+import SizesEditor from './product-sizes.js';
 
 const AdminProducts = {
   products: [],
@@ -76,11 +77,17 @@ const AdminProducts = {
     const query = (fields) => supabase.from('products').select(fields)
       .order('sort_order', { ascending: true })
       .order('id', { ascending: true });
+    const sizes = 'product_sizes ( id, label, price, length_cm, width_cm, height_cm, weight_kg, active, sort_order )';
     try {
-      let result = await query(`${base}, is_new, is_popular`);
+      // Con tamaños; si la tabla product_sizes aún no existe, sin ellos
+      let result = await query(`${base}, is_new, is_popular, ${sizes}`);
+      const sizesAvailable = !(result.error && /product_sizes/.test(result.error.message || ''));
+      if (!sizesAvailable) result = await query(`${base}, is_new, is_popular`);
+      SizesEditor.setAvailable(sizesAvailable);
+
       // Si la BD aún no tiene las columnas is_new / is_popular, carga sin ellas
       this.flagsAvailable = !this.isMissingFlagColumn(result.error);
-      if (!this.flagsAvailable) result = await query(base);
+      if (!this.flagsAvailable) result = await query(sizesAvailable ? `${base}, ${sizes}` : base);
       if (result.error) throw result.error;
 
       this.products = result.data || [];
@@ -144,7 +151,7 @@ const AdminProducts = {
         h('p', { className: 'product-card-category' },
           [product.categories?.name || 'Sin categoría', product.is_new && 'Nuevo', product.is_popular && 'Popular']
             .filter(Boolean).join(' · ')),
-        h('p', { className: 'product-card-price' }, `$${formatMoney(product.price)}`),
+        h('p', { className: 'product-card-price' }, this.priceText(product)),
         h('div', { className: 'product-card-actions' },
           h('button', { type: 'button', className: 'btn-icon btn-edit', dataset: { action: 'edit' }, 'aria-label': 'Editar' }, '✏️'),
           h('button', { type: 'button', className: 'btn-icon btn-duplicate', dataset: { action: 'duplicate' }, 'aria-label': 'Duplicar' }, '📋'),
@@ -152,6 +159,14 @@ const AdminProducts = {
         )
       )
     );
+  },
+
+  // "$1250.00" o, si tiene tamaños, "Desde $900.00 · 2 tamaños"
+  priceText(product) {
+    const sizes = (product.product_sizes || []).filter(s => s.active !== false);
+    if (!sizes.length) return `$${formatMoney(product.price)}`;
+    const min = Math.min(...sizes.map(s => Number(s.price) || 0));
+    return `Desde $${formatMoney(min)} · ${sizes.length} ${sizes.length === 1 ? 'tamaño' : 'tamaños'}`;
   },
 
   openProductModal(productId = null) {
@@ -182,6 +197,10 @@ const AdminProducts = {
     // Preguntas Sí / No (por defecto "No")
     this.setFlag('product-is-new', !!product?.is_new);
     this.setFlag('product-is-popular', !!product?.is_popular);
+
+    // Tamaños del producto (vacío si es nuevo o no tiene)
+    SizesEditor.reset(product?.product_sizes || []);
+    SizesEditor.setAvailable(SizesEditor.available);
 
     this.renderImagePreviews();
     document.getElementById('product-modal').showModal();
@@ -281,6 +300,10 @@ const AdminProducts = {
       weight_kg: measure('product-weight', 1)
     };
 
+    // Tamaños (opcional): se validan antes de guardar
+    const sizesResult = SizesEditor.read();
+    if (sizesResult.error) return this.showFormMessage(sizesResult.error, 'error');
+
     const wasEditing = this.isEditing;
     this.setFormLoading(true);
     this.hideFormMessage();
@@ -306,10 +329,13 @@ const AdminProducts = {
       }
 
       const query = wasEditing
-        ? supabase.from('products').update(productData).eq('id', this.currentProductId)
-        : supabase.from('products').insert({ ...productData, slug: this.makeSlug(name) });
-      const { error } = await query;
+        ? supabase.from('products').update(productData).eq('id', this.currentProductId).select('id').single()
+        : supabase.from('products').insert({ ...productData, slug: this.makeSlug(name) }).select('id').single();
+      const { data: saved, error } = await query;
       if (error) throw error;
+
+      // Guardar los tamaños del producto
+      await SizesEditor.save(saved?.id ?? this.currentProductId, sizesResult.sizes);
 
       this.showFormMessage(wasEditing ? 'Producto actualizado correctamente' : 'Producto creado correctamente', 'success');
       setTimeout(() => {
@@ -353,7 +379,7 @@ const AdminProducts = {
 
     try {
       const name = `${product.name} (Copia)`;
-      const { error } = await supabase.from('products').insert({
+      const { data: copy, error } = await supabase.from('products').insert({
         name,
         slug: this.makeSlug(name),
         price: product.price,
@@ -366,8 +392,11 @@ const AdminProducts = {
         length_cm: product.length_cm,
         width_cm: product.width_cm,
         height_cm: product.height_cm
-      });
+      }).select('id').single();
       if (error) throw error;
+
+      // La copia lleva los mismos tamaños
+      await SizesEditor.copy(product.product_sizes, copy.id);
 
       this.showMessage('Producto duplicado correctamente', 'success');
       this.loadProducts();

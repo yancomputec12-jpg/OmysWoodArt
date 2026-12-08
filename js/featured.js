@@ -5,6 +5,7 @@ import { formatMoney } from './supabase-client.js';
 import { h, img } from './dom.js';
 import { openProductModal } from './product-modal.js';
 import { t } from './i18n.js';
+import { fromPrice } from './size-picker.js';
 
 const MAX_PER_ROW = 12;
 
@@ -14,7 +15,7 @@ function featuredCard(product) {
       img(product.images?.[0] || 'assets/hero-banner.jpg', product.name, 'featured-card-img')
     ),
     h('span', { className: 'featured-card-name' }, product.name),
-    h('span', { className: 'featured-card-price' }, `${t('catalog.from')} $${formatMoney(product.price)}`)
+    h('span', { className: 'featured-card-price' }, `${t('catalog.from')} $${formatMoney(fromPrice(product))}`)
   );
   card.addEventListener('click', () => openProductModal(product));
   return card;

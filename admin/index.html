@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin - Omy's Wood Art</title>
+  <link rel="icon" type="image/png" href="../assets/logo-sello.png">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/cart.css">
@@ -66,7 +67,7 @@
         <div class="admin-toolbar">
           <h2>Productos</h2>
           <div class="toolbar-actions">
-            <button id="open-paints-btn" class="btn btn-secondary">🖌️ Pinturas y colores</button>
+            <button id="open-paints-btn" class="btn btn-secondary">🖌️ Pinturas</button>
             <button id="add-product-btn" class="btn btn-primary">+ Nuevo</button>
           </div>
         </div>
@@ -409,6 +410,17 @@
           </div>
         </fieldset>
 
+        <fieldset class="product-sizes" id="product-sizes-fieldset">
+          <legend>Tamaños (opcional)</legend>
+          <p class="field-hint">
+            Si este producto viene en varios tamaños (ej. mesa para 4 y para 8 personas), añádelos aquí con su
+            <strong>precio</strong> y sus <strong>medidas</strong>. El cliente elegirá uno. Si no añades ninguno,
+            se usan el precio y las medidas de arriba.
+          </p>
+          <div id="product-sizes-list" class="sizes-editor"></div>
+          <button type="button" id="add-size-btn" class="btn btn-secondary btn-sm">+ Añadir tamaño</button>
+        </fieldset>
+
         <div class="form-field">
           <label for="product-sort-order">Orden en el catálogo</label>
           <input type="number" id="product-sort-order" min="0" value="0" placeholder="0">
@@ -455,19 +467,20 @@
   <!-- Paints Modal (Productos → Pinturas y colores) -->
   <dialog id="paints-modal" class="product-modal paints-modal">
     <div class="modal-header">
-      <h2>Pinturas y colores</h2>
+      <h2>Pinturas</h2>
       <button type="button" class="modal-close" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-body">
       <div id="paints-message" class="admin-message" style="display: none;"></div>
 
       <form id="paint-add-form" class="paint-add" novalidate>
-        <p class="paint-add-title">Añadir un color nuevo</p>
+        <p class="paint-add-title">Añadir una pintura nueva</p>
         <div class="paint-add-row">
-          <label class="paint-color-pick" title="Elegir color">
-            <input type="color" id="paint-new-color" value="#8B5A2B" aria-label="Color">
+          <label class="paint-new-photo" id="paint-new-photo-label" title="Elegir foto de la pintura o la marca">
+            <span id="paint-new-photo-preview" class="paint-new-photo-empty">📷<small>Foto</small></span>
+            <input type="file" id="paint-new-photo" accept="image/*" hidden>
           </label>
-          <input type="text" id="paint-new-name" maxlength="50" placeholder="Nombre (ej: Nogal oscuro)" aria-label="Nombre del color">
+          <input type="text" id="paint-new-name" maxlength="50" placeholder="Nombre (ej: Nogal Minwax)" aria-label="Nombre de la pintura">
           <label class="paint-price-field">
             <span>+$</span>
             <input type="number" id="paint-new-price" min="0" step="0.01" value="0" aria-label="Precio extra">
@@ -477,7 +490,7 @@
       </form>
 
       <p class="field-hint paints-hint">
-        Toca la bolita para cambiar el color. <strong>Precio extra</strong>: lo que se suma al precio del producto
+        Toca la foto para cambiarla. <strong>Precio extra</strong>: lo que se suma al precio del producto
         (0 = sin costo). Los cambios se guardan solos al salir de cada campo o al pulsar Enter.
       </p>
 

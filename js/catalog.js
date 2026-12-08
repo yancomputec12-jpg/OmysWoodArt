@@ -4,6 +4,7 @@ import supabase, { formatMoney } from './supabase-client.js';
 import { h, img } from './dom.js';
 import { openProductModal, setMunicipalities } from './product-modal.js';
 import { renderFeatured } from './featured.js';
+import { sizeOptionsFor, fromPrice } from './size-picker.js';
 import { t } from './i18n.js';
 
 let allProducts = [];
@@ -42,16 +43,18 @@ async function loadMunicipalities() {
   }
 }
 
-// Pinturas activas (tabla paints)
+// Pinturas activas (tabla paints). image_url = foto de la pintura (si la columna aún no existe, carga sin ella)
 async function loadPaints() {
+  const query = (fields) => supabase.from('paints').select(fields)
+    .eq('active', true)
+    .order('sort_order', { ascending: true });
   try {
-    const { data, error } = await supabase
-      .from('paints')
-      .select('id, name, color_hex, extra_price, description')
-      .eq('active', true)
-      .order('sort_order', { ascending: true });
-    if (error) throw error;
-    return data || [];
+    let result = await query('id, name, extra_price, description, image_url');
+    if (result.error && /image_url/.test(result.error.message || '')) {
+      result = await query('id, name, extra_price, description');
+    }
+    if (result.error) throw result.error;
+    return result.data || [];
   } catch (error) {
     console.error('Error loading paints:', error);
     return [];
@@ -79,21 +82,29 @@ function queryProducts(fields) {
     .order('id', { ascending: true }); // mismo "Orden": primero el que se creó antes
 }
 
+const SIZE_FIELDS = 'product_sizes ( id, label, price, length_cm, width_cm, height_cm, weight_kg, active, sort_order )';
+
 async function loadProducts() {
   try {
-    const [paints, firstTry] = await Promise.all([
-      loadPaints(),
-      queryProducts(`${PRODUCT_FIELDS}, is_new, is_popular`)
-    ]);
+    // Se intenta con todo; si la BD aún no tiene tamaños o "nuevo/popular", se carga sin eso
+    const attempts = [
+      `${PRODUCT_FIELDS}, is_new, is_popular, ${SIZE_FIELDS}`,
+      `${PRODUCT_FIELDS}, is_new, is_popular`,
+      PRODUCT_FIELDS
+    ];
+    const [paints, firstTry] = await Promise.all([loadPaints(), queryProducts(attempts[0])]);
 
-    // Si aún no existen las columnas is_new / is_popular en la BD, carga sin ellas
     let result = firstTry;
-    if (result.error && /is_new|is_popular/.test(result.error.message || '')) {
-      result = await queryProducts(PRODUCT_FIELDS);
+    for (let i = 1; result.error && /product_sizes|is_new|is_popular/.test(result.error.message || '') && i < attempts.length; i++) {
+      result = await queryProducts(attempts[i]);
     }
 
     if (result.error) throw result.error;
-    allProducts = (result.data || []).map(p => ({ ...p, paintOptions: paintOptionsFor(p, paints) }));
+    allProducts = (result.data || []).map(p => ({
+      ...p,
+      paintOptions: paintOptionsFor(p, paints),
+      sizeOptions: sizeOptionsFor(p)
+    }));
   } catch (error) {
     console.error('Error loading products:', error);
     allProducts = [];
@@ -117,8 +128,8 @@ function renderCard(product) {
   const addBtn = h('button', { className: 'btn btn-add-cart', type: 'button' }, t('catalog.add'));
   addBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    // Si hay pinturas para elegir, se abre el detalle para escoger el acabado
-    if (product.paintOptions?.length) {
+    // Si hay tamaños o pinturas para elegir, se abre el detalle para escoger
+    if (product.sizeOptions?.length || product.paintOptions?.length) {
       openProductModal(product);
     } else if (window.Cart?.addItem) {
       window.Cart.addItem(product, null);
@@ -129,7 +140,7 @@ function renderCard(product) {
     img(imageUrl, product.name, 'catalog-image'),
     h('div', { className: 'catalog-info' },
       h('div', { className: 'catalog-name' }, product.name),
-      h('div', { className: 'catalog-price' }, `${t('catalog.from')} $${formatMoney(product.price)}`),
+      h('div', { className: 'catalog-price' }, `${t('catalog.from')} $${formatMoney(fromPrice(product))}`),
       h('div', { className: 'catalog-meta' }, categoryName),
       h('span', { className: 'catalog-status' }, status)
     ),

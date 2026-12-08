@@ -76,6 +76,22 @@ create table if not exists public.paints (
   created_at timestamptz not null default now()
 );
 
+-- Tamaños de un producto (ej. mesa para 4 y para 8 personas), cada uno con su precio y medidas.
+-- Si un producto NO tiene tamaños, se usa el precio y las medidas del producto.
+create table if not exists public.product_sizes (
+  id bigserial primary key,
+  product_id bigint not null references public.products(id) on delete cascade,
+  label text not null,
+  price numeric(12,2) not null default 0,
+  length_cm numeric(10,2),
+  width_cm numeric(10,2),
+  height_cm numeric(10,2),
+  weight_kg numeric(10,2),
+  active boolean not null default true,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
 -- Qué pinturas ofrece cada producto.
 -- Si un producto NO tiene filas aquí, se le ofrecen TODAS las pinturas activas.
 create table if not exists public.product_paints (
@@ -176,6 +192,10 @@ alter table public.categories add column if not exists description text default 
 alter table public.categories alter column slug set default '';
 alter table public.order_items add column if not exists paint_id bigint references public.paints(id) on delete set null;
 alter table public.order_items add column if not exists paint_name text not null default '';
+alter table public.order_items add column if not exists size_id bigint references public.product_sizes(id) on delete set null;
+alter table public.order_items add column if not exists size_name text not null default '';
+alter table public.paints add column if not exists image_url text not null default '';  -- foto de la pintura / marca
+create index if not exists idx_product_sizes_product on public.product_sizes(product_id);
 alter table public.leads alter column status set default 'nuevo';
 update public.leads set status = 'nuevo' where status = 'new';
 
@@ -255,6 +275,7 @@ alter table public.categories enable row level security;
 alter table public.products enable row level security;
 alter table public.paints enable row level security;
 alter table public.product_paints enable row level security;
+alter table public.product_sizes enable row level security;
 alter table public.municipalities enable row level security;
 alter table public.delivery_settings enable row level security;
 alter table public.testimonials enable row level security;
@@ -272,6 +293,8 @@ drop policy if exists "Public can read active paints" on public.paints;
 create policy "Public can read active paints" on public.paints for select using (active = true);
 drop policy if exists "Public can read product_paints" on public.product_paints;
 create policy "Public can read product_paints" on public.product_paints for select using (true);
+drop policy if exists "Public can read active product_sizes" on public.product_sizes;
+create policy "Public can read active product_sizes" on public.product_sizes for select using (active = true);
 drop policy if exists "Public can read active municipalities" on public.municipalities;
 create policy "Public can read active municipalities" on public.municipalities for select using (active = true);
 drop policy if exists "Public can read active delivery_settings" on public.delivery_settings;
@@ -295,7 +318,7 @@ create policy "Public can submit testimonials" on public.testimonials for insert
 do $$
 declare t text;
 begin
-  foreach t in array array['admins','categories','products','paints','product_paints','municipalities',
+  foreach t in array array['admins','categories','products','paints','product_paints','product_sizes','municipalities',
                            'delivery_settings','testimonials','site_content','leads','orders','order_items']
   loop
     execute format('drop policy if exists "Admins full access to %1$s" on public.%1$I', t);
@@ -312,7 +335,7 @@ end $$;
 grant usage on schema public to anon, authenticated, service_role;
 
 -- Visitantes (página pública): leer catálogo y enviar cotizaciones
-grant select on public.categories, public.products, public.paints, public.product_paints,
+grant select on public.categories, public.products, public.paints, public.product_paints, public.product_sizes,
                 public.municipalities, public.delivery_settings, public.testimonials,
                 public.site_content
   to anon, authenticated;

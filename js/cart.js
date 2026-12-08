@@ -37,7 +37,7 @@ const Cart = {
         ? stored.filter(i => i && /^\d+$/.test(String(i.id)) && Number.isFinite(Number(i.price)))
           .map(i => ({
             ...i,
-            key: i.key || this.itemKey(i.id, i.paintId),
+            key: i.key || this.itemKey(i.id, i.paintId, i.sizeId),
             qty: Math.min(99, Math.max(1, parseInt(i.qty) || 1))
           }))
         : [];
@@ -145,8 +145,8 @@ const Cart = {
   },
 
   // Cada combinación producto + pintura es una línea distinta del carrito
-  itemKey(productId, paintId) {
-    return `${productId}:${paintId ?? ''}`;
+  itemKey(productId, paintId, sizeId) {
+    return `${productId}:${paintId ?? ''}:${sizeId ?? ''}`;
   },
 
   findItem(key) {
@@ -154,8 +154,9 @@ const Cart = {
   },
 
   // paint = fila de la tabla "paints" (o null si el producto no tiene pinturas)
-  addItem(product, paint = null) {
-    const key = this.itemKey(product.id, paint?.id);
+  // size = fila de la tabla "product_sizes" (o null si el producto no tiene tamaños)
+  addItem(product, paint = null, size = null) {
+    const key = this.itemKey(product.id, paint?.id, size?.id);
     const existing = this.findItem(key);
     if (existing) {
       existing.qty = Math.min(99, existing.qty + 1);
@@ -166,8 +167,10 @@ const Cart = {
         name: product.name,
         paintId: paint ? paint.id : null,
         paintName: paint ? paint.name : '',
+        sizeId: size ? size.id : null,
+        sizeName: size ? size.label : '',
         // Precio de referencia; el precio final lo calcula el servidor
-        price: (Number(product.price) || 0) + (Number(paint?.extra_price) || 0),
+        price: (Number(size ? size.price : product.price) || 0) + (Number(paint?.extra_price) || 0),
         image: product.images?.[0] || 'assets/hero-banner.jpg',
         qty: 1
       });
@@ -192,7 +195,7 @@ const Cart = {
   },
 
   orderItems() {
-    return this.items.map(item => ({ product_id: item.id, paint_id: item.paintId ?? null, qty: item.qty }));
+    return this.items.map(item => ({ product_id: item.id, size_id: item.sizeId ?? null, paint_id: item.paintId ?? null, qty: item.qty }));
   },
 
   getSubtotal() {
@@ -257,6 +260,7 @@ const Cart = {
       img(item.image, item.name, 'cart-item-image'),
       h('div', { className: 'cart-item-info' },
         h('span', { className: 'cart-item-name' }, item.name),
+        item.sizeName && h('span', { className: 'cart-item-price', style: { color: 'var(--ink-soft)' } }, `${t('cart.size')}: ${item.sizeName}`),
         item.paintName && h('span', { className: 'cart-item-price', style: { color: 'var(--ink-soft)' } }, `${t('cart.paint')}: ${item.paintName}`),
         h('span', { className: 'cart-item-price' }, `$${formatMoney(item.price)} ${t('cart.each')}`)
       ),

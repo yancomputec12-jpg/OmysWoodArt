@@ -1,16 +1,18 @@
-// Admin → Productos → "Pinturas y colores": añadir, editar (nombre, color, precio extra),
-// ocultar/mostrar, ordenar y borrar las pinturas de la tabla "paints".
+// Admin → Productos → "Pinturas": añadir y editar pinturas con FOTO (lata, marca o muestra),
+// nombre y precio extra; ocultar/mostrar, ordenar y borrar (tabla "paints").
 // Los cambios se guardan solos al salir de cada campo (o al pulsar Enter).
 import supabase, { formatMoney } from '../supabase-client.js';
 import { h } from '../dom.js';
-import { flashMessage } from './image-utils.js';
+import { flashMessage, compressImage, baseName } from './image-utils.js';
 
-const HEX = /^#[0-9a-f]{6}$/i;
+const PHOTO_BUCKET = 'site-assets';
 const round2 = (n) => Math.round(n * 100) / 100;
 
 const AdminPaints = {
   paints: [],
   initialized: false,
+  photosAvailable: true,   // false si la columna image_url aún no existe en Supabase
+  newPhoto: null,          // { file, preview } elegida en "Añadir una pintura nueva"
 
   $(id) {
     return document.getElementById(id);
@@ -34,24 +36,18 @@ const AdminPaints = {
       e.preventDefault();
       this.create();
     });
+    this.$('paint-new-photo')?.addEventListener('change', (e) => this.pickNewPhoto(e.target));
 
     const list = this.$('paints-list');
     list?.addEventListener('change', (e) => {
       const row = e.target.closest('.paint-row');
-      if (!row) return;
-      const paint = this.find(row.dataset.id);
+      const paint = row && this.find(row.dataset.id);
       if (!paint) return;
+      if (e.target.matches('.paint-photo-input')) this.uploadPhoto(paint, e.target);
       if (e.target.matches('.paint-name-input')) this.saveName(paint, e.target);
-      if (e.target.matches('.paint-color-input')) this.saveColor(paint, e.target, row);
       if (e.target.matches('.paint-price-input')) this.savePrice(paint, e.target);
       if (e.target.matches('.paint-order-input')) this.saveOrder(paint, e.target);
       if (e.target.matches('.paint-active-toggle')) this.saveActive(paint, e.target, row);
-    });
-    // Vista previa del color mientras se elige
-    list?.addEventListener('input', (e) => {
-      if (e.target.matches('.paint-color-input')) {
-        e.target.closest('.paint-color-pick').style.backgroundColor = e.target.value;
-      }
     });
     list?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && e.target.matches('input[type="text"], input[type="number"]')) {
@@ -60,25 +56,27 @@ const AdminPaints = {
       }
     });
     list?.addEventListener('click', (e) => {
-      const btn = e.target.closest('.paint-delete-btn');
-      if (btn) this.remove(this.find(btn.closest('.paint-row').dataset.id));
-    });
-
-    this.$('paint-new-color')?.addEventListener('input', (e) => {
-      e.target.closest('.paint-color-pick').style.backgroundColor = e.target.value;
+      const row = e.target.closest('.paint-row');
+      if (!row) return;
+      if (e.target.closest('.paint-delete-btn')) this.remove(this.find(row.dataset.id));
+      if (e.target.closest('.paint-photo-remove')) this.removePhoto(this.find(row.dataset.id));
     });
   },
 
   async load() {
+    const query = (fields) => supabase.from('paints').select(fields)
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true });
     try {
-      const { data, error } = await supabase
-        .from('paints')
-        .select('id, name, color_hex, extra_price, active, sort_order')
-        .order('sort_order', { ascending: true })
-        .order('id', { ascending: true });
-      if (error) throw error;
-      this.paints = (data || []).map(p => ({ ...p, extra_price: Number(p.extra_price) || 0 }));
+      let result = await query('id, name, extra_price, active, sort_order, image_url');
+      this.photosAvailable = !(result.error && /image_url/.test(result.error.message || ''));
+      if (!this.photosAvailable) result = await query('id, name, extra_price, active, sort_order');
+      if (result.error) throw result.error;
+      this.paints = (result.data || []).map(p => ({ ...p, extra_price: Number(p.extra_price) || 0 }));
       this.render();
+      if (!this.photosAvailable) {
+        this.showMessage('Para subir fotos, primero ejecuta en Supabase el código que crea la columna image_url.', 'error');
+      }
     } catch (error) {
       console.error('Error loading paints:', error);
       this.showMessage('Error al cargar las pinturas', 'error');
@@ -95,14 +93,11 @@ const AdminPaints = {
     if (!list) return;
     if (empty) empty.style.display = this.paints.length ? 'none' : 'block';
 
-    list.replaceChildren(...this.paints.map(p => {
-      const color = HEX.test(p.color_hex || '') ? p.color_hex : '#C8A27A';
-      return h('div', { className: `paint-row${p.active ? '' : ' is-hidden'}`, dataset: { id: String(p.id) } },
-        h('label', { className: 'paint-color-pick', style: { backgroundColor: color }, title: 'Cambiar color' },
-          h('input', { type: 'color', className: 'paint-color-input', value: color, 'aria-label': `Color de ${p.name}` })
-        ),
+    list.replaceChildren(...this.paints.map(p =>
+      h('div', { className: `paint-row${p.active ? '' : ' is-hidden'}`, dataset: { id: String(p.id) } },
+        this.photoControl(p),
         h('div', { className: 'paint-row-main' },
-          h('input', { type: 'text', className: 'paint-name-input', value: p.name, maxLength: 50, 'aria-label': 'Nombre del color' }),
+          h('input', { type: 'text', className: 'paint-name-input', value: p.name, maxLength: 50, 'aria-label': 'Nombre de la pintura' }),
           h('span', { className: 'paint-row-hint' }, p.extra_price > 0 ? `Suma $${formatMoney(p.extra_price)} al precio` : 'Sin costo extra')
         ),
         h('label', { className: 'paint-price-field', title: 'Precio extra' },
@@ -121,28 +116,100 @@ const AdminPaints = {
           )
         ),
         h('button', { type: 'button', className: 'btn-icon btn-delete paint-delete-btn', 'aria-label': `Borrar ${p.name}`, title: 'Borrar' }, '🗑️')
+      )
+    ));
+  },
+
+  // Foto de la pintura: miniatura (tocar = cambiar, ✕ = quitar) o casilla "📷 Foto" para subirla
+  photoControl(p) {
+    const input = h('input', { type: 'file', className: 'paint-photo-input', accept: 'image/*', hidden: true, disabled: !this.photosAvailable });
+    if (p.image_url) {
+      return h('div', { className: 'paint-photo' },
+        h('label', { className: 'paint-photo-thumb', title: 'Toca para cambiar la foto' },
+          h('img', { src: p.image_url, alt: `Foto de ${p.name}` }),
+          input
+        ),
+        h('button', { type: 'button', className: 'paint-photo-remove', 'aria-label': `Quitar foto de ${p.name}`, title: 'Quitar foto' }, '✕')
       );
-    }));
+    }
+    return h('label', { className: 'paint-photo-add', title: 'Subir foto de la pintura o la marca' },
+      h('span', {}, '📷'), h('small', {}, 'Foto'), input);
+  },
+
+  // Comprime y sube una foto a Storage. Devuelve su dirección pública.
+  async uploadFile(file, name) {
+    const compressed = await compressImage(file, { maxWidth: 800, maxHeight: 800, quality: 0.82 });
+    const ext = compressed.type === 'image/webp' ? 'webp' : (compressed.name.split('.').pop() || 'jpg');
+    const path = `paints/${Date.now()}-${baseName(name)}.${ext}`;
+    const { error } = await supabase.storage.from(PHOTO_BUCKET)
+      .upload(path, compressed, { contentType: compressed.type, upsert: false });
+    if (error) throw error;
+    return supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+  },
+
+  async uploadPhoto(paint, input) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!paint || !file || !file.type.startsWith('image/')) return;
+
+    this.showMessage(`Subiendo foto de "${paint.name}"...`, 'success');
+    try {
+      const url = await this.uploadFile(file, paint.name);
+      const ok = await this.save(paint, { image_url: url }, () => {}, `Foto de "${paint.name}" guardada`);
+      if (ok) this.render();
+    } catch (error) {
+      console.error('Error uploading paint photo:', error);
+      this.showMessage(`No se pudo subir la foto: ${error.message}`, 'error');
+    }
+  },
+
+  async removePhoto(paint) {
+    if (!paint || !confirm(`¿Quitar la foto de "${paint.name}"?`)) return;
+    const ok = await this.save(paint, { image_url: '' }, () => {}, `Foto de "${paint.name}" quitada`);
+    if (ok) this.render();
+  },
+
+  // Foto elegida para una pintura nueva (se sube al pulsar "+ Añadir")
+  pickNewPhoto(input) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    if (this.newPhoto) URL.revokeObjectURL(this.newPhoto.preview);
+    this.newPhoto = { file, preview: URL.createObjectURL(file) };
+    this.renderNewPhoto();
+  },
+
+  renderNewPhoto() {
+    const box = this.$('paint-new-photo-preview');
+    if (!box) return;
+    if (this.newPhoto) {
+      box.className = 'paint-new-photo-img';
+      box.replaceChildren(h('img', { src: this.newPhoto.preview, alt: 'Foto de la pintura nueva' }));
+    } else {
+      box.className = 'paint-new-photo-empty';
+      box.replaceChildren('📷', h('small', {}, 'Foto'));
+    }
   },
 
   async create() {
     const nameInput = this.$('paint-new-name');
     const name = nameInput.value.trim();
-    const color = this.$('paint-new-color').value;
     const price = round2(Math.max(0, parseFloat(this.$('paint-new-price').value) || 0));
 
-    if (!name) return this.showMessage('Escribe el nombre del color', 'error');
+    if (!name) return this.showMessage('Escribe el nombre de la pintura', 'error');
     if (this.paints.some(p => p.name.toLowerCase() === name.toLowerCase())) {
-      return this.showMessage(`Ya existe el color "${name}"`, 'error');
+      return this.showMessage(`Ya existe la pintura "${name}"`, 'error');
     }
 
     const btn = this.$('paint-add-btn');
     btn.disabled = true;
     try {
-      const nextOrder = this.paints.reduce((max, p) => Math.max(max, p.sort_order || 0), 0) + 1;
+      const row = { name, extra_price: price, active: true, sort_order: this.paints.reduce((max, p) => Math.max(max, p.sort_order || 0), 0) + 1 };
+      if (this.newPhoto && this.photosAvailable) row.image_url = await this.uploadFile(this.newPhoto.file, name);
+
       const { data, error } = await supabase.from('paints')
-        .insert({ name, color_hex: color, extra_price: price, active: true, sort_order: nextOrder })
-        .select('id, name, color_hex, extra_price, active, sort_order')
+        .insert(row)
+        .select(this.photosAvailable ? 'id, name, extra_price, active, sort_order, image_url' : 'id, name, extra_price, active, sort_order')
         .single();
       if (error) throw error;
 
@@ -150,7 +217,10 @@ const AdminPaints = {
       this.render();
       nameInput.value = '';
       this.$('paint-new-price').value = '0';
-      this.showMessage(`Color "${name}" añadido`, 'success');
+      if (this.newPhoto) URL.revokeObjectURL(this.newPhoto.preview);
+      this.newPhoto = null;
+      this.renderNewPhoto();
+      this.showMessage(`Pintura "${name}" añadida`, 'success');
     } catch (error) {
       console.error('Error creating paint:', error);
       this.showMessage(`Error: ${error.message}`, 'error');
@@ -184,15 +254,6 @@ const AdminPaints = {
     await this.save(paint, { name }, () => { input.value = paint.name; }, `Nombre guardado: "${name}"`);
   },
 
-  async saveColor(paint, input, row) {
-    const color = input.value;
-    if (!HEX.test(color) || color.toLowerCase() === String(paint.color_hex).toLowerCase()) return;
-    await this.save(paint, { color_hex: color }, () => {
-      input.value = paint.color_hex;
-      row.querySelector('.paint-color-pick').style.backgroundColor = paint.color_hex;
-    }, `Color de "${paint.name}" guardado`);
-  },
-
   async savePrice(paint, input) {
     const price = round2(parseFloat(input.value));
     if (isNaN(price) || price < 0) {
@@ -221,19 +282,19 @@ const AdminPaints = {
   async saveActive(paint, input, row) {
     const active = input.checked;
     const ok = await this.save(paint, { active }, () => { input.checked = !active; },
-      active ? `"${paint.name}" se muestra en la página` : `"${paint.name}" oculto en la página`);
+      active ? `"${paint.name}" se muestra en la página` : `"${paint.name}" oculta en la página`);
     if (ok) row.classList.toggle('is-hidden', !active);
   },
 
   async remove(paint) {
     if (!paint) return;
-    if (!confirm(`¿Borrar el color "${paint.name}"?\n\nSi solo quieres dejar de ofrecerlo por un tiempo, mejor desactiva "Visible".\nLos pedidos anteriores conservan el nombre del color.`)) return;
+    if (!confirm(`¿Borrar la pintura "${paint.name}"?\n\nSi solo quieres dejar de ofrecerla por un tiempo, mejor desactiva "Visible".\nLos pedidos anteriores conservan el nombre de la pintura.`)) return;
     try {
       const { error } = await supabase.from('paints').delete().eq('id', paint.id);
       if (error) throw error;
       this.paints = this.paints.filter(p => p !== paint);
       this.render();
-      this.showMessage(`Color "${paint.name}" borrado`, 'success');
+      this.showMessage(`Pintura "${paint.name}" borrada`, 'success');
     } catch (error) {
       console.error('Error deleting paint:', error);
       this.showMessage(`Error: ${error.message}`, 'error');

@@ -65,9 +65,12 @@ const AdminLeads = {
     let productLine = '';
     if (lines[0]?.startsWith('Producto:')) productLine = lines.shift();
     const paint = productLine.match(/\(Pintura: ([^)]+)\)/)?.[1] || '';
-    const productFromText = productLine.replace(/^Producto:\s*/, '').replace(/\s*\(Pintura: [^)]+\)\s*$/, '');
+    const size = productLine.match(/\(Tamaño: ([^)]+)\)/)?.[1] || '';
+    const productFromText = productLine.replace(/^Producto:\s*/, '')
+      .replace(/\s*\((Pintura|Tamaño): [^)]+\)/g, '').trim();
     return {
       product: lead.products?.name || productFromText || '',
+      size,
       paint,
       text: lines.join('\n').trim()
     };
@@ -96,6 +99,7 @@ const AdminLeads = {
       h('div', { className: 'lead-detail-section' },
         h('h3', {}, '🪵 Lo que pidió'),
         this.detailRow('Producto', info.product),
+        info.size && this.detailRow('Tamaño', info.size),
         this.detailRow('Pintura / Color', info.paint || 'No eligió (o el producto no tiene pinturas)'),
         this.detailRow('Pueblo / Municipio', lead.municipalities?.name || 'No especificado')
       ),

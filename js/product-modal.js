@@ -5,6 +5,7 @@
 import supabase, { invokeFunction, formatMoney } from './supabase-client.js';
 import { fillSelect } from './dom.js';
 import { renderPaintPicker } from './paint-picker.js';
+import { renderSizePicker, sizeOptionsFor } from './size-picker.js';
 import { t } from './i18n.js';
 
 const WHATSAPP_NUMBER = '19395992658'; // 939-599-2658
@@ -14,13 +15,16 @@ const ERROR_COLOR = '#991b1b';
 let municipalities = [];
 let currentProduct = null;
 let currentPaint = null;
+let currentSize = null;
 let bound = false;
 
-// Precio del producto + extra de la pintura elegida
+// Precio del tamaño elegido (o del producto) + extra de la pintura elegida
 const currentPrice = () =>
-  (Number(currentProduct?.price) || 0) + (Number(currentPaint?.extra_price) || 0);
-// Para el negocio (en español). El admin lee "(Pintura: ...)" en las cotizaciones.
+  (Number(currentSize ? currentSize.price : currentProduct?.price) || 0) + (Number(currentPaint?.extra_price) || 0);
+// Para el negocio (en español). El admin lee "(Tamaño: ...)" y "(Pintura: ...)" en las cotizaciones.
+const sizeText = () => (currentSize ? ` (Tamaño: ${currentSize.label})` : '');
 const paintText = () => (currentPaint ? ` (Pintura: ${currentPaint.name})` : '');
+const choiceText = () => `${sizeText()}${paintText()}`;
 
 export function setMunicipalities(list) {
   municipalities = list || [];
@@ -36,6 +40,7 @@ const skeleton = () => `
   <p class="product-modal-description"></p>
   <p class="catalog-meta product-modal-measures" data-field="measures" hidden></p>
   <div class="product-modal-price"></div>
+  <div class="size-picker" data-field="sizes" hidden></div>
   <div class="paint-picker" data-field="paints" hidden></div>
   <div class="product-modal-actions">
     <button type="button" class="btn btn-add-cart">${t('catalog.add')}</button>
@@ -111,26 +116,36 @@ export function openProductModal(product) {
   $('[data-field="category"]').textContent = product.categories?.name || '';
   $('.product-modal-description').textContent = product.description || t('modal.noDescription');
 
-  // Medidas y peso: los pone el administrador en Admin → Productos (solo lectura aquí)
-  const measuresEl = $('[data-field="measures"]');
-  const measuresText = formatMeasures(product);
-  measuresEl.hidden = !measuresText;
-  measuresEl.textContent = measuresText;
-
   currentPaint = null;
+  currentSize = null;
   $('#modal-calc-result').style.display = 'none';
-  const updatePrice = () => {
+
+  // Precio, medidas y enlace de WhatsApp según el tamaño y la pintura elegidos
+  const update = () => {
     const total = formatMoney(currentPrice());
-    $('.product-modal-price').textContent = `${t('catalog.from')} $${total}`;
-    $('#modal-calc-result').style.display = 'none'; // el envío depende de la pintura: recalcular
+    // Con tamaño elegido el precio es exacto; sin tamaños sigue siendo "Desde"
+    $('.product-modal-price').textContent = currentSize ? `$${total}` : `${t('catalog.from')} $${total}`;
+    $('#modal-calc-result').style.display = 'none'; // el envío depende de la elección: recalcular
+
+    // Medidas y peso: las pone el administrador (del tamaño elegido, o del producto)
+    const measuresEl = $('[data-field="measures"]');
+    const measuresText = formatMeasures(currentSize ? { ...product, ...withoutEmpty(currentSize) } : product);
+    measuresEl.hidden = !measuresText;
+    measuresEl.textContent = measuresText;
+
     $('[data-field="wa-link"]').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-      `Hola, me interesa el producto: ${product.name}${paintText()}`)}`;
+      `Hola, me interesa el producto: ${product.name}${choiceText()}`)}`;
   };
+
+  renderSizePicker($('[data-field="sizes"]'), product.sizeOptions || sizeOptionsFor(product), (size) => {
+    currentSize = size;
+    update();
+  }, product);
   renderPaintPicker($('[data-field="paints"]'), product.paintOptions || [], (paint) => {
     currentPaint = paint;
-    updatePrice();
+    update();
   });
-  updatePrice();
+  update();
 
   const munLabel = (m) => `${m.name} (${m.region})`;
   const placeholder = t('shipping.selectMunicipality');
@@ -149,7 +164,7 @@ function bindOnce(modal) {
   modal.addEventListener('click', (e) => {
     if (e.target === modal) modal.close();
     if (e.target.closest('.btn-add-cart') && currentProduct && window.Cart?.addItem) {
-      window.Cart.addItem(currentProduct, currentPaint);
+      window.Cart.addItem(currentProduct, currentPaint, currentSize);
     }
     if (e.target.closest('#modal-calc-btn')) calculateShipping();
     if (e.target.closest('#modal-whatsapp-btn')) sendWhatsApp();
@@ -168,6 +183,11 @@ function bindOnce(modal) {
 }
 
 // "Medidas: 180 × 90 × 75 cm (largo × ancho × alto) · Peso: 25 kg"
+// Quita los campos vacíos de un tamaño (para usar las medidas del producto en su lugar)
+function withoutEmpty(obj) {
+  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== null && v !== undefined && v !== ''));
+}
+
 function formatMeasures(product) {
   const n = (v) => (Number(v) > 0 ? String(Number(v)) : '');
   const [l, w, hgt, kg] = [n(product.length_cm), n(product.width_cm), n(product.height_cm), n(product.weight_kg)];
@@ -193,7 +213,7 @@ async function calculateShipping() {
   try {
     const { ok, data } = await invokeFunction('calculate-shipping', {
       municipalityId,
-      items: [{ product_id: currentProduct.id, paint_id: currentPaint?.id ?? null, qty: 1 }]
+      items: [{ product_id: currentProduct.id, size_id: currentSize?.id ?? null, paint_id: currentPaint?.id ?? null, qty: 1 }]
     });
 
     if (!ok) {
@@ -249,7 +269,7 @@ async function submitQuote(e) {
   submitBtn.textContent = t('quote.sending');
 
   try {
-    const productLine = `Producto: ${currentProduct?.name || ''}${paintText()}`;
+    const productLine = `Producto: ${currentProduct?.name || ''}${choiceText()}`;
     const { error } = await supabase.from('leads').insert([{
       name: lead.name,
       email: lead.email,
@@ -283,6 +303,6 @@ function sendWhatsApp() {
     ? municipalities.find(m => String(m.id) === lead.municipalityId)?.name || lead.municipalityId
     : 'No especificado';
 
-  const text = `Hola, mi nombre es ${lead.name}. Me interesa cotizar: ${currentProduct?.name || ''}${paintText()}. Municipio: ${municipalityText}. ${lead.message ? 'Mensaje: ' + lead.message : ''}`;
+  const text = `Hola, mi nombre es ${lead.name}. Me interesa cotizar: ${currentProduct?.name || ''}${choiceText()}. Municipio: ${municipalityText}. ${lead.message ? 'Mensaje: ' + lead.message : ''}`;
   window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
 }
