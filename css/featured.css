@@ -133,7 +133,12 @@
 
   /* Se ve una tarjeta y un poco de la siguiente: invita a deslizar */
   .featured-card {
-    flex-basis: 68%;
+    flex-basis: 78%;
+  }
+
+  /* En celular las fotos van en horizontal */
+  .featured-card-media {
+    aspect-ratio: 4 / 3;
   }
 
   .featured-row {

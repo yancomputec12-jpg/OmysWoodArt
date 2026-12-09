@@ -4,6 +4,7 @@
 import { formatMoney } from './supabase-client.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
+import { formatFtIn } from './units.js';
 
 // Tamaños activos del producto, ordenados
 export function sizeOptionsFor(product) {
@@ -27,13 +28,13 @@ export function sizePhoto(size, product) {
   return product?.images?.[0] || 'assets/hero-banner.jpg';
 }
 
-// "150 × 90 × 75 cm" (usa las medidas del producto si el tamaño no tiene alguna)
+// "6' × 3' × 2' 6"" en pies y pulgadas (usa las medidas del producto si el tamaño no tiene alguna)
 function dimensionsText(size, product) {
-  const n = (v) => (Number(v) > 0 ? String(Number(v)) : '');
-  const l = n(size.length_cm) || n(product?.length_cm);
-  const w = n(size.width_cm) || n(product?.width_cm);
-  const hh = n(size.height_cm) || n(product?.height_cm);
-  return l && w && hh ? `${l} × ${w} × ${hh} cm` : '';
+  const pick = (key) => formatFtIn(Number(size[key]) > 0 ? size[key] : product?.[key]);
+  const l = pick('length_cm');
+  const w = pick('width_cm');
+  const hh = pick('height_cm');
+  return l && w && hh ? `${l} × ${w} × ${hh}` : '';
 }
 
 // Crea la lista dentro de "container" y llama a onChange(size) al elegir.

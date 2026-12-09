@@ -4,6 +4,7 @@ import { compressImage, baseName, slugify, adminSrc, flashMessage } from './imag
 import AdminCategories from './categories.js';
 import AdminPaints from './paints.js';
 import SizesEditor from './product-sizes.js';
+import { cmToFtIn, ftInToCm, kgToLb, lbToKg } from '../units.js';
 
 const AdminProducts = {
   products: [],
@@ -167,6 +168,19 @@ const AdminProducts = {
     );
   },
 
+  // Escribe cm como pies + pulgadas en los campos "<base>-ft" y "<base>-in"
+  setFtIn(base, cm) {
+    const has = Number(cm) > 0;
+    const { ft, inch } = cmToFtIn(cm);
+    document.getElementById(`${base}-ft`).value = has ? ft : '';
+    document.getElementById(`${base}-in`).value = has ? inch : '';
+  },
+
+  // Lee pies + pulgadas y devuelve cm (o null si están vacíos)
+  readFtIn(base) {
+    return ftInToCm(document.getElementById(`${base}-ft`).value, document.getElementById(`${base}-in`).value);
+  },
+
   // "$1250.00" o, si tiene tamaños, "Desde $900.00 · 2 tamaños"
   priceText(product) {
     const sizes = (product.product_sizes || []).filter(s => s.active !== false);
@@ -195,10 +209,11 @@ const AdminProducts = {
       document.getElementById('product-category').value = product.category_id ? String(product.category_id) : '';
       document.getElementById('product-sort-order').value = product.sort_order || 0;
       document.getElementById('product-active').checked = !!product.active;
-      document.getElementById('product-length').value = product.length_cm ?? '';
-      document.getElementById('product-width').value = product.width_cm ?? '';
-      document.getElementById('product-height').value = product.height_cm ?? '';
-      document.getElementById('product-weight').value = product.weight_kg ?? '';
+      // En la BD están en cm y kg; aquí se muestran en pies, pulgadas y libras
+      this.setFtIn('product-length', product.length_cm);
+      this.setFtIn('product-width', product.width_cm);
+      this.setFtIn('product-height', product.height_cm);
+      document.getElementById('product-weight-lb').value = kgToLb(product.weight_kg) || '';
     }
     // Preguntas Sí / No (por defecto "No")
     this.setFlag('product-is-new', !!product?.is_new);
@@ -294,16 +309,13 @@ const AdminProducts = {
     if (isNaN(price) || price < 0) return this.showFormMessage('Precio inválido', 'error');
     if (!categoryId) return this.showFormMessage('Selecciona una categoría', 'error');
 
-    // Medidas y peso (vacío = valor estándar para el cálculo de envío)
-    const measure = (id, fallback) => {
-      const n = parseFloat(document.getElementById(id).value);
-      return Number.isFinite(n) && n > 0 ? n : fallback;
-    };
+    // Medidas en pies/pulgadas y peso en libras → se guardan en cm y kg
+    // (vacío = valor estándar para el cálculo de envío)
     const measures = {
-      length_cm: measure('product-length', 30),
-      width_cm: measure('product-width', 20),
-      height_cm: measure('product-height', 10),
-      weight_kg: measure('product-weight', 1)
+      length_cm: this.readFtIn('product-length') ?? 30,
+      width_cm: this.readFtIn('product-width') ?? 20,
+      height_cm: this.readFtIn('product-height') ?? 10,
+      weight_kg: lbToKg(document.getElementById('product-weight-lb').value) ?? 1
     };
 
     // Tamaños (opcional): se validan antes de guardar

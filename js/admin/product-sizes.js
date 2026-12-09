@@ -4,6 +4,7 @@
 import supabase from '../supabase-client.js';
 import { h } from '../dom.js';
 import { compressImage, baseName, adminSrc } from './image-utils.js';
+import { cmToFtIn, ftInToCm, kgToLb, lbToKg } from '../units.js';
 
 const PHOTO_BUCKET = 'product-images';
 
@@ -80,6 +81,21 @@ const SizesEditor = {
     );
   },
 
+  // Medida en pies + pulgadas (se guarda en cm)
+  ftInField(label, cls, cm) {
+    const has = Number(cm) > 0;
+    const { ft, inch } = cmToFtIn(cm);
+    return h('div', { className: 'size-field' },
+      h('span', {}, label),
+      h('div', { className: 'ftin-inputs' },
+        h('input', { type: 'number', className: `${cls}-ft`, value: has ? String(ft) : '', min: '0', step: '1', placeholder: '0', 'aria-label': `${label} en pies` }),
+        h('span', {}, 'pies'),
+        h('input', { type: 'number', className: `${cls}-in`, value: has ? String(inch) : '', min: '0', max: '11.5', step: '0.5', placeholder: '0', 'aria-label': `${label} en pulgadas` }),
+        h('span', {}, 'pulg')
+      )
+    );
+  },
+
   // Casilla de foto del tamaño: foto (tocar = cambiar, ✕ = quitar) o "📷 Foto"
   paintPhoto(row) {
     const box = row.querySelector('.size-photo');
@@ -96,7 +112,6 @@ const SizesEditor = {
   },
 
   row(size) {
-    const val = (v) => (v === null || v === undefined ? '' : String(Number(v)));
     const row = h('div', { className: 'size-row', dataset: { id: size.id ? String(size.id) : '', imageUrl: size.image_url || '' } },
       h('div', { className: 'size-photo' }),
       this.field('size-field-label', 'Nombre de la medida *', {
@@ -105,10 +120,10 @@ const SizesEditor = {
       this.field('size-field-price', 'Precio ($) *', {
         type: 'number', className: 'size-price-input', value: size.price !== undefined ? Number(size.price).toFixed(2) : '', min: '0', step: '0.01', placeholder: '0.00'
       }),
-      this.field('', 'Largo (cm)', { type: 'number', className: 'size-length-input', value: val(size.length_cm), min: '0', step: '0.1' }),
-      this.field('', 'Ancho (cm)', { type: 'number', className: 'size-width-input', value: val(size.width_cm), min: '0', step: '0.1' }),
-      this.field('', 'Alto (cm)', { type: 'number', className: 'size-height-input', value: val(size.height_cm), min: '0', step: '0.1' }),
-      this.field('', 'Peso (kg)', { type: 'number', className: 'size-weight-input', value: val(size.weight_kg), min: '0', step: '0.1' }),
+      this.ftInField('Largo', 'size-length', size.length_cm),
+      this.ftInField('Ancho', 'size-width', size.width_cm),
+      this.ftInField('Alto', 'size-height', size.height_cm),
+      this.field('', 'Peso (libras)', { type: 'number', className: 'size-weight-input', value: kgToLb(size.weight_kg) || '', min: '0', step: '1' }),
       h('button', { type: 'button', className: 'btn-icon btn-delete size-remove-btn', 'aria-label': 'Quitar medida', title: 'Quitar medida' }, '🗑️')
     );
     this.paintPhoto(row);
@@ -138,10 +153,11 @@ const SizesEditor = {
         id: row.dataset.id ? Number(row.dataset.id) : null,
         label,
         price: Math.round(price * 100) / 100,
-        length_cm: num(row.querySelector('.size-length-input').value),
-        width_cm: num(row.querySelector('.size-width-input').value),
-        height_cm: num(row.querySelector('.size-height-input').value),
-        weight_kg: num(row.querySelector('.size-weight-input').value),
+        // Pies + pulgadas y libras → cm y kg (como se guardan en la base de datos)
+        length_cm: ftInToCm(row.querySelector('.size-length-ft').value, row.querySelector('.size-length-in').value),
+        width_cm: ftInToCm(row.querySelector('.size-width-ft').value, row.querySelector('.size-width-in').value),
+        height_cm: ftInToCm(row.querySelector('.size-height-ft').value, row.querySelector('.size-height-in').value),
+        weight_kg: lbToKg(row.querySelector('.size-weight-input').value),
         sort_order: i + 1,
         active: true,
         image_url: row.dataset.imageUrl || '',

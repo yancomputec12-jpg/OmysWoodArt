@@ -473,6 +473,12 @@
   .catalog-search {
     min-width: 100%;
   }
+
+  /* En celular las fotos del catálogo van en horizontal (4:3) */
+  .catalog-image {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
 }
 
 /* Testimonios (con foto opcional) */
@@ -1038,6 +1044,15 @@
 
   .product-modal-body {
     padding: 1rem;
+  }
+
+  /* En celular la foto del producto va en horizontal */
+  .product-modal-image {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
   }
 
   .product-modal-close {

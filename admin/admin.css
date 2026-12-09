@@ -2548,3 +2548,73 @@
     grid-column: 2;
   }
 }
+
+/* Medidas en pies + pulgadas */
+.ftin-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.ftin-inputs input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto !important;
+}
+
+.ftin-inputs span {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Fila de tamaño: foto a la izquierda y los campos en 2 columnas (caben pies + pulgadas) */
+.size-row {
+  grid-template-columns: 76px 1fr 1fr;
+}
+
+.size-row .size-photo {
+  grid-row: 1 / span 4;
+}
+
+.size-field-label {
+  grid-column: span 2;
+}
+
+.size-row .size-remove-btn {
+  grid-column: 3;
+}
+
+@media (max-width: 600px) {
+  .size-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .size-row .size-photo {
+    grid-row: auto;
+    grid-column: span 2;
+  }
+
+  .size-row .size-remove-btn {
+    grid-column: 2;
+  }
+}
+
+/* Los <fieldset> no deben ensancharse más que el formulario (por defecto lo hacen) */
+.product-measures,
+.product-sizes,
+.product-flags {
+  min-width: 0;
+}
+
+.product-measures-grid > .form-field {
+  min-width: 0;
+}
+
+/* En celular, cada medida (pies + pulgadas) ocupa todo el ancho */
+@media (max-width: 600px) {
+  .product-measures-grid {
+    grid-template-columns: 1fr;
+  }
+}

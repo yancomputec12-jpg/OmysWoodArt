@@ -7,6 +7,7 @@ import { fillSelect } from './dom.js';
 import { renderPaintPicker } from './paint-picker.js';
 import { renderSizePicker, sizeOptionsFor, sizePhoto } from './size-picker.js';
 import { t } from './i18n.js';
+import { formatFtIn, kgToLb } from './units.js';
 
 const WHATSAPP_NUMBER = '19395992658'; // 939-599-2658
 const ERROR_BG = '#fee2e2';
@@ -185,18 +186,19 @@ function bindOnce(modal) {
   });
 }
 
-// "Medidas: 180 × 90 × 75 cm (largo × ancho × alto) · Peso: 25 kg"
 // Quita los campos vacíos de un tamaño (para usar las medidas del producto en su lugar)
 function withoutEmpty(obj) {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== null && v !== undefined && v !== ''));
 }
 
+// "Medidas: 6' × 3' × 2' 6" (largo × ancho × alto) · Peso: 55 lb"
+// (en la base de datos se guardan en cm y kg; aquí se muestran en pies, pulgadas y libras)
 function formatMeasures(product) {
-  const n = (v) => (Number(v) > 0 ? String(Number(v)) : '');
-  const [l, w, hgt, kg] = [n(product.length_cm), n(product.width_cm), n(product.height_cm), n(product.weight_kg)];
+  const [l, w, hgt] = [formatFtIn(product.length_cm), formatFtIn(product.width_cm), formatFtIn(product.height_cm)];
+  const lb = kgToLb(product.weight_kg);
   const parts = [];
-  if (l && w && hgt) parts.push(`${t('modal.measures')}: ${l} × ${w} × ${hgt} cm (${t('modal.measuresOrder')})`);
-  if (kg) parts.push(`${t('modal.weight')}: ${kg} kg`);
+  if (l && w && hgt) parts.push(`${t('modal.measures')}: ${l} × ${w} × ${hgt} (${t('modal.measuresOrder')})`);
+  if (lb) parts.push(`${t('modal.weight')}: ${lb} lb`);
   return parts.join(' · ');
 }
 
