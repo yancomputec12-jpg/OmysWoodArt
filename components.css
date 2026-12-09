@@ -1,0 +1,1197 @@
+/* Component styles for Omy's Wood Art */
+@import url('./tokens.css');
+
+/* Cards */
+.card {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Hover effects - only on devices that support hover */
+@media (hover: hover) {
+  .card {
+    border-color: transparent;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--line);
+  }
+
+  .card:hover::before {
+    transform: scaleX(1);
+  }
+}
+
+/* Scroll reveal with animation-timeline: view() */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: reveal linear forwards;
+  animation-timeline: view();
+  animation-range: entry 0% cover 40%;
+}
+
+@keyframes reveal {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Section styles */
+.section {
+  padding: 3rem 0;
+}
+
+.section:nth-child(even) {
+  background-color: var(--surface-2);
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.section-title {
+  margin-bottom: 0.5rem;
+}
+
+.section-subtitle {
+  color: var(--ink-soft);
+  font-size: clamp(1rem, 1.75vw, 1.125rem);
+}
+
+/* ---------- Quiénes Somos: foto de los dueños + texto ---------- */
+.about-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 5fr) 7fr;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+.about-photo {
+  position: relative;
+  margin: 0;
+  padding: 0 20px 20px 0;
+}
+
+/* Marco decorativo desplazado, en tono madera */
+.about-photo::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  right: 0;
+  bottom: 0;
+  border: 2px solid var(--wood-light);
+  border-radius: var(--radius-lg);
+  opacity: 0.55;
+}
+
+.about-photo-frame {
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-2);
+  box-shadow: var(--shadow-lg);
+}
+
+.about-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+/* Etiqueta flotante sobre la foto */
+.about-photo-caption {
+  position: absolute;
+  left: -14px;
+  bottom: 44px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.7rem 1.1rem;
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.about-photo-name {
+  color: var(--wood);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.about-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.about-intro {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 1.8vw, 1.3rem);
+  line-height: 1.7;
+}
+
+.about-cards {
+  display: grid;
+  gap: 1rem;
+}
+
+.about-cards .card h3 {
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  margin-bottom: 0.6rem;
+}
+
+.about-cards .card p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+@media (max-width: 860px) {
+  .about-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .about-photo {
+    width: min(100%, 380px);
+    margin: 0 auto;
+  }
+
+  /* En celular, la etiqueta va en el borde inferior para no tapar la foto */
+  .about-photo-caption {
+    left: 12px;
+    bottom: 0;
+    padding: 0.5rem 0.9rem;
+  }
+}
+
+/* ---------- Proceso: foto a la izquierda + 4 pasos en 2 columnas ---------- */
+.process-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 5fr) 7fr;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+/* En esta foto las personas están en la mitad de arriba */
+.process-photo .about-photo-frame img {
+  object-position: center 30%;
+}
+
+.process-steps {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.process-steps .card h3 {
+  font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+  margin-bottom: 0.5rem;
+}
+
+.process-steps .card p {
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .process-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .process-photo {
+    width: min(100%, 380px);
+    margin: 0 auto;
+  }
+
+  .process-photo .about-photo-caption {
+    left: 12px;
+    bottom: 0;
+    padding: 0.5rem 0.9rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .process-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Servicios: lista + foto (al revés que "Quiénes Somos") ---------- */
+.services-layout {
+  display: grid;
+  grid-template-columns: 7fr minmax(260px, 5fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+.services-card .services-list {
+  margin-top: 0;
+  gap: 0.85rem;
+}
+
+.services-card .services-list li {
+  padding: 1rem 1.15rem;
+  font-size: clamp(1rem, 1.6vw, 1.1rem);
+  font-weight: 500;
+  color: var(--wood);
+}
+
+/* Marco decorativo reflejado (hacia la izquierda) */
+.services-photo {
+  padding: 0 0 20px 20px;
+}
+
+.services-photo::before {
+  left: 0;
+  right: 20px;
+}
+
+.services-photo .about-photo-caption {
+  left: auto;
+  right: -14px;
+  border-left: none;
+  border-right: 3px solid var(--accent);
+  text-align: right;
+}
+
+@media (max-width: 860px) {
+  .services-layout {
+    grid-template-columns: 1fr;
+  }
+
+  /* En celular la foto va primero, como en "Quiénes Somos" */
+  .services-photo {
+    order: -1;
+    width: min(100%, 380px);
+    margin: 0 auto;
+  }
+
+  .services-photo .about-photo-caption {
+    right: 12px;
+    bottom: 0;
+    padding: 0.5rem 0.9rem;
+  }
+}
+
+/* Services list */
+.services-list {
+  list-style: none;
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.services-list li {
+  padding: 0.75rem 1rem;
+  background-color: var(--surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+/* Grid layouts */
+.grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+/* grid-3 = Proceso (4 pasos): 1 columna en celular, 2 en tableta, 4 en escritorio.
+   Así nunca queda una tarjeta sola en la última fila. */
+.grid-3 {
+  grid-template-columns: 1fr;
+}
+
+/* grid-4 = Aliados: 2 columnas en celular/tableta, 4 en escritorio */
+.grid-4 {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 600px) {
+  .grid-3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .grid-3,
+  .grid-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Catalog */
+.catalog-controls {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.catalog-filter,
+.catalog-search {
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-sans);
+  font-size: clamp(0.875rem, 1.25vw, 1rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  flex: 1;
+  min-width: 200px;
+}
+
+.catalog-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+
+.catalog-card {
+  container-type: inline-size;
+}
+
+.catalog-image {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.75rem;
+  border: 2px solid var(--accent);
+}
+
+.catalog-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.catalog-name {
+  font-weight: 600;
+  color: var(--wood);
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+}
+
+.catalog-price {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: clamp(0.875rem, 1.25vw, 1rem);
+}
+
+.catalog-meta {
+  color: var(--ink-soft);
+  font-size: clamp(0.75rem, 1vw, 0.875rem);
+}
+
+.catalog-status {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: clamp(0.75rem, 1vw, 0.875rem);
+  width: fit-content;
+}
+
+.catalog-empty {
+  text-align: center;
+  padding: 2rem;
+  color: var(--ink-soft);
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+@container (max-width: 250px) {
+  .catalog-image {
+    height: 150px;
+  }
+
+  .catalog-name {
+    font-size: 0.875rem;
+  }
+
+  .catalog-price {
+    font-size: 0.75rem;
+  }
+}
+
+/* Celulares: secciones y tarjetas un poco más compactas */
+@media (max-width: 600px) {
+  .section {
+    padding: 2.5rem 0;
+  }
+
+  .section-header {
+    margin-bottom: 1.5rem;
+  }
+
+  .card {
+    padding: 1.25rem;
+  }
+
+  .grid {
+    gap: 1rem;
+  }
+
+  .catalog-filter,
+  .catalog-search {
+    min-width: 100%;
+  }
+
+  /* En celular las fotos del catálogo van en horizontal (4:3) */
+  .catalog-image {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  /* En celular el catálogo va en una fila horizontal que se desliza con el dedo
+     (en vez de una lista larga hacia abajo). Se ve un poco de la siguiente tarjeta. */
+  .catalog-grid {
+    display: flex;
+    gap: 0.9rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    margin-inline: -5%;
+    padding: 4px 5% 1rem;
+    scroll-padding-inline: 5%;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  .catalog-grid > .catalog-card {
+    flex: 0 0 80%;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .catalog-grid > .catalog-card .catalog-info {
+    flex: 1;
+  }
+
+  .catalog-grid > .catalog-card .btn-add-cart {
+    margin-top: auto;
+  }
+}
+
+/* Testimonios (con foto opcional) */
+.testimonial-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.testimonial-card.has-photo {
+  padding: 0;
+}
+
+.testimonial-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background-color: var(--surface-2);
+}
+
+.testimonial-card.has-photo .testimonial-content {
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.testimonial-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.testimonial-stars {
+  color: #d99a1c;
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
+}
+
+.testimonial-text {
+  margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 1.6vw, 1.1rem);
+  font-style: italic;
+  line-height: 1.55;
+}
+
+.testimonial-author {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  padding-top: 0.4rem;
+}
+
+.testimonial-name {
+  color: var(--wood);
+  font-weight: 700;
+}
+
+.testimonial-project {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Footer */
+.footer {
+  background-color: var(--surface-2);
+  border-top: 1px solid var(--line);
+  padding: 2rem 0 1rem;
+  margin-top: 2rem;
+}
+
+.footer-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.footer-section h3,
+.footer-section h4 {
+  color: var(--wood);
+  margin-bottom: 0.75rem;
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+}
+
+.footer-section p {
+  color: var(--ink-soft);
+  margin-bottom: 0.5rem;
+  font-size: clamp(0.875rem, 1.25vw, 0.9rem);
+}
+
+.footer-bottom {
+  text-align: center;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.footer-bottom p {
+  color: var(--ink-soft);
+  font-size: clamp(0.75rem, 1vw, 0.875rem);
+}
+
+/* Product Modal */
+.product-modal {
+  border: none;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow: hidden;
+  background-color: var(--surface);
+  color: var(--ink);
+  padding: 0;
+}
+
+.product-modal::backdrop {
+  background-color: rgba(26, 18, 11, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.product-modal-content {
+  position: relative;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.product-modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--surface-2);
+  color: var(--ink);
+  font-size: 1.5rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  box-shadow: var(--shadow);
+  transition: background-color 0.2s ease;
+}
+
+.product-modal-close:hover {
+  background-color: var(--accent);
+  color: var(--cream);
+}
+
+.product-modal-body {
+  padding: 1.5rem;
+}
+
+.product-modal-image {
+  width: 100%;
+  max-height: 300px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+}
+
+.product-modal-title {
+  margin-bottom: 0.5rem;
+}
+
+.product-modal-description {
+  color: var(--ink-soft);
+  margin-bottom: 1rem;
+}
+
+.product-modal-price {
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 1.5rem;
+}
+
+.product-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.product-modal-divider {
+  border-top: 1px solid var(--line);
+  margin: 1.5rem 0;
+}
+
+.product-modal-section-title {
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  margin-bottom: 1rem;
+  color: var(--wood);
+}
+
+/* Paint / finish picker in modal */
+.paint-picker {
+  margin-bottom: 1.5rem;
+}
+
+.paint-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.paint-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem 0.4rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background-color: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  font-size: clamp(0.8rem, 1.25vw, 0.9rem);
+}
+
+.paint-swatch:hover {
+  background-color: var(--surface-2);
+  border-color: var(--accent);
+  transform: none;
+  box-shadow: none;
+}
+
+.paint-swatch.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.paint-swatch-color {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.paint-selected {
+  margin: 0.5rem 0 0;
+}
+
+/* Pintura con foto (lata / marca / muestra) */
+.paint-swatch-photo {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  object-fit: cover;
+  background-color: var(--surface-2);
+}
+
+.paint-swatch.has-photo {
+  padding-left: 0.3rem;
+}
+
+/* Pintura aún sin foto: ícono neutro de brocha */
+.paint-swatch-nophoto {
+  display: grid;
+  place-items: center;
+  color: var(--wood-light);
+}
+
+.paint-swatch-nophoto svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Vista grande de la pintura elegida */
+.paint-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0.75rem 0 0;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface-2);
+}
+
+.paint-preview[hidden] {
+  display: none;
+}
+
+.paint-preview img {
+  width: 110px;
+  height: 110px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background-color: var(--surface);
+}
+
+.paint-preview figcaption {
+  color: var(--wood);
+  font-weight: 700;
+}
+
+/* Selector de tamaño */
+.size-picker {
+  margin-bottom: 1.5rem;
+}
+
+.size-hint {
+  margin: -0.5rem 0 0.75rem;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+/* Medidas: tarjetas con foto, nombre, medidas y precio */
+.size-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.size-option {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  font-weight: 500;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.size-option:hover {
+  background-color: var(--surface);
+  border-color: var(--wood-light);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.size-option.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), var(--shadow);
+}
+
+.size-option-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background-color: var(--surface-2);
+}
+
+/* La foto llena el recuadro sin estirarlo (todas las tarjetas miden igual) */
+.size-option-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+/* Marca ✓ en la medida elegida */
+.size-option-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.size-option.active .size-option-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.size-option-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.65rem 0.8rem 0.8rem;
+}
+
+.size-option.active .size-option-info {
+  background-color: var(--accent-soft);
+}
+
+.size-option-label {
+  color: var(--wood);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.size-option-dims {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.size-option-price {
+  margin-top: 0.25rem;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .size-option,
+  .size-option-check {
+    transition: none;
+  }
+}
+
+/* Delivery calculator in modal */
+.delivery-calculator {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.delivery-calculator-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 480px) {
+  .delivery-calculator-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.delivery-calculator label {
+  display: block;
+  font-weight: 600;
+  color: var(--wood);
+  margin-bottom: 0.25rem;
+  font-size: clamp(0.875rem, 1.25vw, 0.9rem);
+}
+
+.delivery-calculator select,
+.delivery-calculator input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: clamp(0.875rem, 1.25vw, 0.9rem);
+}
+
+.delivery-calculator-result {
+  padding: 0.75rem;
+  background-color: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Quote form in modal */
+.quote-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.quote-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 480px) {
+  .quote-form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.quote-form label {
+  display: block;
+  font-weight: 600;
+  color: var(--wood);
+  margin-bottom: 0.25rem;
+  font-size: clamp(0.875rem, 1.25vw, 0.9rem);
+}
+
+.quote-form input,
+.quote-form select,
+.quote-form textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: clamp(0.875rem, 1.25vw, 0.9rem);
+}
+
+.quote-form textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.quote-form-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+.quote-form-message {
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  display: none;
+}
+
+.quote-form-message.success {
+  display: block;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.quote-form-message.error {
+  display: block;
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+/* Modales en celular: casi a pantalla completa y centrados */
+@media (max-width: 600px) {
+  .product-modal {
+    width: calc(100% - 24px);
+    max-width: calc(100% - 24px);
+    max-height: 92vh;
+    max-height: 92dvh;
+  }
+
+  .product-modal-content {
+    max-height: 92vh;
+    max-height: 92dvh;
+  }
+
+  .product-modal-body {
+    padding: 1rem;
+  }
+
+  /* En celular la foto del producto va en horizontal */
+  .product-modal-image {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .product-modal-close {
+    top: 0.5rem;
+    right: 0.5rem;
+  }
+
+  .quote-form-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Tableta y escritorio: el detalle de producto con ancho cómodo */
+@media (min-width: 601px) {
+  .product-modal {
+    width: min(640px, 90vw);
+  }
+}
+
+/* Botón de música en la barra de arriba (al lado de Claro/Oscuro) */
+.nav-music {
+  display: inline-flex;
+}
+
+.music-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background-color: var(--surface);
+  color: var(--wood);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.music-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.music-btn:hover {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: #fff;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Sonando */
+.music-btn.is-on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* El navegador no dejó sonar sola: invita a tocar */
+.music-btn.needs-start {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: #fff;
+  animation: music-pulse 1.8s ease-out infinite;
+}
+
+@keyframes music-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(43, 140, 59, 0.45); }
+  70%  { box-shadow: 0 0 0 10px rgba(43, 140, 59, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(43, 140, 59, 0); }
+}
+
+@media (max-width: 400px) {
+  .music-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .music-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-btn.needs-start {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card::before,
+  .scroll-reveal {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+
+  .scroll-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
