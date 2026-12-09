@@ -480,35 +480,70 @@
     aspect-ratio: 4 / 3;
   }
 
-  /* En celular el catálogo va en una fila horizontal que se desliza con el dedo
-     (en vez de una lista larga hacia abajo). Se ve un poco de la siguiente tarjeta. */
+  /* Teléfono en vertical: cuadrícula elegante de 2 columnas
+     (tarjetas más pequeñas, como se ve con el teléfono acostado) */
   .catalog-grid {
-    display: flex;
-    gap: 0.9rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
-    margin-inline: -5%;
-    padding: 4px 5% 1rem;
-    scroll-padding-inline: 5%;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line) transparent;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
   }
 
   .catalog-grid > .catalog-card {
-    flex: 0 0 80%;
-    scroll-snap-align: start;
     display: flex;
     flex-direction: column;
+    padding: 0;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
   }
 
-  .catalog-grid > .catalog-card .catalog-info {
+  .catalog-grid .catalog-image {
+    aspect-ratio: 1 / 1;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  .catalog-grid .catalog-info {
     flex: 1;
+    align-items: center;
+    text-align: center;
+    gap: 0.2rem;
+    padding: 0.7rem 0.6rem 0.4rem;
+  }
+
+  .catalog-grid .catalog-name {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .catalog-grid .catalog-price {
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+  }
+
+  .catalog-grid .catalog-meta {
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+  }
+
+  .catalog-grid .catalog-status {
+    font-size: 0.64rem;
+    padding: 0.15rem 0.45rem;
+    letter-spacing: 0.05em;
   }
 
   .catalog-grid > .catalog-card .btn-add-cart {
-    margin-top: auto;
+    width: auto;
+    margin: auto 0.6rem 0.7rem;
+    padding: 0.5rem 0.4rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    border-radius: 999px;
+    white-space: normal;
+    line-height: 1.2;
   }
 }
 
