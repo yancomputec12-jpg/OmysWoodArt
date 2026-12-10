@@ -8,8 +8,8 @@ import { renderPaintPicker } from './paint-picker.js';
 import { renderSizePicker, sizeOptionsFor, sizePhoto } from './size-picker.js';
 import { t } from './i18n.js';
 import { formatFtIn, kgToLb } from './units.js';
+import { orderNotice } from './order-notice.js';
 
-const WHATSAPP_NUMBER = '19395992658'; // 939-599-2658
 const ERROR_BG = '#fee2e2';
 const ERROR_COLOR = '#991b1b';
 
@@ -45,7 +45,7 @@ const skeleton = () => `
   <div class="paint-picker" data-field="paints" hidden></div>
   <div class="product-modal-actions">
     <button type="button" class="btn btn-add-cart">${t('catalog.add')}</button>
-    <a target="_blank" rel="noopener noreferrer" class="btn" data-field="wa-link" style="background-color: var(--accent);">${t('modal.consultWhatsapp')}</a>
+    ${orderNotice()}
   </div>
   <div class="product-modal-divider"></div>
   <h3 class="product-modal-section-title">${t('shipping.title')}</h3>
@@ -75,8 +75,7 @@ const skeleton = () => `
     <div><label for="modal-lead-message">${t('quote.message')}</label>
       <textarea id="modal-lead-message" class="quote-form-textarea" rows="3" placeholder="${t('quote.messagePlaceholder')}"></textarea></div>
     <div class="quote-form-actions">
-      <button type="submit" class="btn">${t('quote.send')}</button>
-      <button type="button" id="modal-whatsapp-btn" class="btn" style="background-color: var(--accent);">${t('quote.whatsapp')}</button>
+      <button type="submit" class="btn quote-submit-btn">${t('quote.send')}</button>
     </div>
     <div id="modal-quote-message" class="quote-form-message"></div>
   </form>`;
@@ -133,9 +132,6 @@ export function openProductModal(product) {
     const measuresText = formatMeasures(currentSize ? { ...product, ...withoutEmpty(currentSize) } : product);
     measuresEl.hidden = !measuresText;
     measuresEl.textContent = measuresText;
-
-    $('[data-field="wa-link"]').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-      `Hola, me interesa el producto: ${product.name}${choiceText()}`)}`;
   };
 
   renderSizePicker($('[data-field="sizes"]'), product.sizeOptions || sizeOptionsFor(product), (size) => {
@@ -171,7 +167,6 @@ function bindOnce(modal) {
       window.Cart.addItem(currentProduct, currentPaint, currentSize);
     }
     if (e.target.closest('#modal-calc-btn')) calculateShipping();
-    if (e.target.closest('#modal-whatsapp-btn')) sendWhatsApp();
   });
   modal.addEventListener('submit', (e) => {
     if (e.target.id === 'modal-quote-form') submitQuote(e);
@@ -259,7 +254,102 @@ function readLeadForm() {
   };
 }
 
-async function submitQuote(e) {
+// ---------- Cotización: al enviar sale una ventana que confirma el envío
+// y pregunta cómo prefiere el cliente que lo contactemos ----------
+let quoteDialog = null;
+let pendingLead = null; // cotización lista para guardar (se guarda al elegir, o al cerrar la ventana)
+
+// Ventana de confirmación (textos fijos del diccionario, sin datos de usuario)
+function getQuoteDialog() {
+  if (quoteDialog) return quoteDialog;
+  quoteDialog = document.createElement('dialog');
+  quoteDialog.className = 'quote-confirm';
+  quoteDialog.innerHTML = `
+    <div class="quote-confirm-check" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </div>
+    <h3 class="quote-confirm-title" data-i18n="quote.sentTitle"></h3>
+    <p class="quote-confirm-text" data-i18n="quote.sentText"></p>
+    <div class="quote-confirm-divider"></div>
+    <p class="quote-confirm-question" data-i18n="order.contactQ"></p>
+    <div class="quote-confirm-options">
+      <button type="button" class="quote-confirm-option" data-contact="llamada">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+        <span data-i18n="order.contactCall"></span>
+      </button>
+      <button type="button" class="quote-confirm-option" data-contact="whatsapp">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
+        <span data-i18n="order.contactWa"></span>
+      </button>
+    </div>
+    <p class="quote-confirm-note" data-i18n="quote.contactNote"></p>
+    <p class="quote-confirm-status" role="status"></p>
+    <button type="button" class="btn quote-confirm-done" data-i18n="quote.done" hidden></button>`;
+  document.body.appendChild(quoteDialog);
+
+  quoteDialog.addEventListener('click', (e) => {
+    const option = e.target.closest('.quote-confirm-option');
+    if (option) chooseContact(option.dataset.contact);
+    if (e.target.closest('.quote-confirm-done')) quoteDialog.close();
+  });
+  // Si cierra la ventana sin elegir, la cotización se guarda igual
+  quoteDialog.addEventListener('close', async () => {
+    if (!pendingLead) return;
+    const ok = await saveLead(null);
+    if (!ok) {
+      pendingLead = null;
+      showQuoteMessage(t('quote.fail'), 'error');
+    }
+  });
+  return quoteDialog;
+}
+
+function fillQuoteDialogTexts(dialog) {
+  dialog.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+}
+
+async function saveLead(contact) {
+  const lead = pendingLead;
+  if (!lead) return true;
+  pendingLead = null;
+  const contactText = contact === 'whatsapp' ? 'Mensaje por WhatsApp'
+    : contact === 'llamada' ? 'Llamada telefónica' : 'No indicado';
+  const message = `Contacto preferido: ${contactText}\n${lead.message}`;
+  try {
+    const { error } = await supabase.from('leads').insert([{ ...lead, message }]);
+    if (error) throw error;
+    lead.form?.reset();
+    return true;
+  } catch (error) {
+    console.error('Error saving lead:', error);
+    pendingLead = lead; // se puede volver a intentar
+    return false;
+  }
+}
+
+async function chooseContact(contact) {
+  const dialog = getQuoteDialog();
+  const status = dialog.querySelector('.quote-confirm-status');
+  const options = dialog.querySelectorAll('.quote-confirm-option');
+  options.forEach(b => { b.disabled = true; b.classList.toggle('is-selected', b.dataset.contact === contact); });
+  status.className = 'quote-confirm-status';
+  status.textContent = t('quote.sending');
+
+  const ok = await saveLead(contact);
+  if (ok) {
+    status.className = 'quote-confirm-status success';
+    status.textContent = t(contact === 'whatsapp' ? 'quote.prefWa' : 'quote.prefCall');
+    dialog.querySelector('.quote-confirm-options').hidden = true;
+    dialog.querySelector('.quote-confirm-question').hidden = true;
+    dialog.querySelector('.quote-confirm-done').hidden = false;
+  } else {
+    status.className = 'quote-confirm-status error';
+    status.textContent = t('quote.fail');
+    options.forEach(b => { b.disabled = false; });
+  }
+}
+
+function submitQuote(e) {
   e.preventDefault();
   const form = e.target;
   const lead = readLeadForm();
@@ -268,46 +358,29 @@ async function submitQuote(e) {
     showQuoteMessage(t('quote.required'), 'error');
     return;
   }
+  showQuoteMessage('', '');
 
-  const submitBtn = form.querySelector('button[type="submit"]');
-  submitBtn.disabled = true;
-  submitBtn.textContent = t('quote.sending');
+  const productLine = `Producto: ${currentProduct?.name || ''}${choiceText()}`;
+  pendingLead = {
+    name: lead.name,
+    email: lead.email,
+    phone: lead.phone,
+    municipality_id: dbId(lead.municipalityId),
+    product_id: dbId(currentProduct?.id),
+    message: lead.message ? `${productLine}\n${lead.message}` : productLine,
+    status: 'nuevo'
+  };
+  // "form" no se guarda en la BD: solo sirve para limpiar el formulario después
+  Object.defineProperty(pendingLead, 'form', { value: form, enumerable: false });
 
-  try {
-    const productLine = `Producto: ${currentProduct?.name || ''}${choiceText()}`;
-    const { error } = await supabase.from('leads').insert([{
-      name: lead.name,
-      email: lead.email,
-      phone: lead.phone,
-      municipality_id: dbId(lead.municipalityId),
-      product_id: dbId(currentProduct?.id),
-      message: lead.message ? `${productLine}\n${lead.message}` : productLine,
-      status: 'nuevo'
-    }]);
-    if (error) throw error;
-
-    showQuoteMessage(t('quote.ok'), 'success');
-    form.reset();
-  } catch (error) {
-    console.error('Error saving lead:', error);
-    showQuoteMessage(t('quote.fail'), 'error');
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = t('quote.send');
-  }
-}
-
-function sendWhatsApp() {
-  const lead = readLeadForm();
-  if (!lead.name || !lead.phone) {
-    showQuoteMessage(t('quote.whatsappRequired'), 'error');
-    return;
-  }
-
-  const municipalityText = lead.municipalityId
-    ? municipalities.find(m => String(m.id) === lead.municipalityId)?.name || lead.municipalityId
-    : 'No especificado';
-
-  const text = `Hola, mi nombre es ${lead.name}. Me interesa cotizar: ${currentProduct?.name || ''}${choiceText()}. Municipio: ${municipalityText}. ${lead.message ? 'Mensaje: ' + lead.message : ''}`;
-  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  const dialog = getQuoteDialog();
+  fillQuoteDialogTexts(dialog);
+  dialog.querySelector('.quote-confirm-options').hidden = false;
+  dialog.querySelector('.quote-confirm-question').hidden = false;
+  dialog.querySelector('.quote-confirm-done').hidden = true;
+  dialog.querySelectorAll('.quote-confirm-option').forEach(b => { b.disabled = false; b.classList.remove('is-selected'); });
+  const status = dialog.querySelector('.quote-confirm-status');
+  status.className = 'quote-confirm-status';
+  status.textContent = '';
+  dialog.showModal();
 }

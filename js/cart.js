@@ -1,6 +1,7 @@
 import supabase, { invokeFunction, formatMoney } from './supabase-client.js';
 import { h, fillSelect, img } from './dom.js';
 import { t } from './i18n.js';
+import { orderNotice } from './order-notice.js';
 
 const STORAGE_KEY = 'omys_cart';
 const PHONE_REGEX = /^(?:\+?1[-.\s]?)?(?:\(?787\)?|\(?939\)?)[-.\s]?\d{3}[-.\s]?\d{4}$/;
@@ -71,6 +72,7 @@ const Cart = {
         </div>
         <div class="cart-summary" id="cart-summary"></div>
         <button class="btn cart-checkout-btn" id="cart-checkout-btn" disabled data-i18n="cart.checkout">${t('cart.checkout')}</button>
+        ${orderNotice()}
       </div>
     `;
     document.body.appendChild(this.dialog);
@@ -80,6 +82,7 @@ const Cart = {
     this.orderDialog.innerHTML = `
       <div class="order-form-header">
         <h2 class="order-form-title" data-i18n="order.title">${t('order.title')}</h2>
+        <button type="button" class="cart-close order-form-close" aria-label="${t('order.close')}" data-i18n-aria="order.close">&times;</button>
       </div>
       <div class="order-form-body">
         <form id="order-form" novalidate>
@@ -95,13 +98,30 @@ const Cart = {
             <label class="order-form-label" for="order-notes" data-i18n="order.notes">${t('order.notes')}</label>
             <textarea id="order-notes" class="order-form-textarea" placeholder="${t('order.notesPlaceholder')}" data-i18n-placeholder="order.notesPlaceholder"></textarea>
           </div>
+          <!-- ¿Cómo prefiere que lo contactemos? -->
+          <fieldset class="order-form-group order-contact">
+            <legend class="order-form-label" data-i18n="order.contactQ">${t('order.contactQ')}</legend>
+            <div class="order-contact-options">
+              <label class="order-contact-option">
+                <input type="radio" name="contact" value="llamada">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+                <span data-i18n="order.contactCall">${t('order.contactCall')}</span>
+              </label>
+              <label class="order-contact-option">
+                <input type="radio" name="contact" value="whatsapp">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
+                <span data-i18n="order.contactWa">${t('order.contactWa')}</span>
+              </label>
+            </div>
+          </fieldset>
           <!-- Campo trampa anti-spam -->
           <div class="order-form-honeypot" aria-hidden="true">
             <label for="order-website">Sitio web</label>
             <input type="text" id="order-website" name="website" tabindex="-1" autocomplete="off">
           </div>
+          <p class="order-form-hint" data-i18n="order.contactNote">${t('order.contactNote')}</p>
           <button type="submit" class="btn order-form-submit" id="order-submit-btn" data-i18n="order.submit">${t('order.submit')}</button>
-          <div id="order-message" class="order-form-message"></div>
+          <div id="order-message" class="order-form-message" role="status"></div>
         </form>
       </div>
     `;
@@ -137,6 +157,9 @@ const Cart = {
         this.removeItem(key);
       }
     });
+
+    document.getElementById('cart-open-btn')?.addEventListener('click', () => this.open());
+    this.orderDialog.querySelector('.order-form-close').addEventListener('click', () => this.closeOrderForm());
 
     this.orderDialog.querySelector('#order-form').addEventListener('submit', (e) => this.handleOrderSubmit(e));
     this.orderDialog.addEventListener('click', (e) => {
@@ -274,8 +297,18 @@ const Cart = {
     );
   },
 
+  // Número de productos en el botón del carrito de arriba
+  updateCount() {
+    const badge = document.getElementById('cart-count');
+    if (!badge) return;
+    const count = this.items.reduce((sum, item) => sum + item.qty, 0);
+    badge.textContent = count > 99 ? '99+' : String(count);
+    badge.hidden = count === 0;
+  },
+
   render() {
     const bodyEl = this.dialog.querySelector('#cart-body');
+    this.updateCount();
 
     if (this.items.length === 0) {
       bodyEl.replaceChildren(h('div', { className: 'cart-empty' }, t('cart.empty')));
@@ -319,6 +352,13 @@ const Cart = {
 
   openOrderForm() {
     this.close();
+    const form = this.orderDialog.querySelector('#order-form');
+    const submitBtn = form.querySelector('#order-submit-btn');
+    this.setMessage(form.querySelector('#order-message'), '');
+    form.classList.remove('is-done');
+    submitBtn.hidden = false;
+    submitBtn.disabled = false;
+    submitBtn.textContent = t('order.submit');
     this.orderDialog.showModal();
   },
 
@@ -338,6 +378,7 @@ const Cart = {
     const name = form.querySelector('#order-name').value.trim();
     const phone = form.querySelector('#order-phone').value.trim();
     const notes = form.querySelector('#order-notes').value.trim();
+    const contact = form.querySelector('input[name="contact"]:checked')?.value || '';
     const website = form.querySelector('#order-website').value.trim();
     const submitBtn = form.querySelector('#order-submit-btn');
     const messageEl = form.querySelector('#order-message');
@@ -353,35 +394,35 @@ const Cart = {
     if (!PHONE_REGEX.test(phone)) {
       return this.setMessage(messageEl, t('order.errPhone'), 'error');
     }
+    if (!contact) return this.setMessage(messageEl, t('order.errContact'), 'error');
     if (!this.municipalityId) return this.setMessage(messageEl, t('order.errMunicipality'), 'error');
     if (this.items.length === 0) return this.setMessage(messageEl, t('order.errEmpty'), 'error');
 
     submitBtn.disabled = true;
     submitBtn.textContent = t('order.processing');
 
+    // La preferencia de contacto va al inicio de las notas (el admin la ve en Pedidos; siempre en español)
+    const contactText = contact === 'whatsapp' ? 'Mensaje por WhatsApp' : 'Llamada telefónica';
+    const fullNotes = `Contacto preferido: ${contactText}${notes ? `\n${notes}` : ''}`;
+
     try {
       // Precios, envío y total los calcula el servidor
       const { ok, data } = await invokeFunction('create-order', {
         customer_name: name,
         customer_phone: phone,
-        notes,
+        notes: fullNotes,
         municipality_id: this.municipalityId,
         items: this.orderItems()
       });
       if (!ok) throw new Error(data.error || t('order.errCreate'));
 
-      this.setMessage(messageEl, t('order.thanks'), 'success');
+      this.setMessage(messageEl, t(contact === 'whatsapp' ? 'order.thanksWa' : 'order.thanksCall'), 'success');
       this.items = [];
       this.saveToStorage();
       this.render();
-
-      setTimeout(() => {
-        this.closeOrderForm();
-        form.reset();
-        this.setMessage(messageEl, '');
-        submitBtn.disabled = false;
-        submitBtn.textContent = t('order.submit');
-      }, 3000);
+      form.reset();
+      form.classList.add('is-done');
+      submitBtn.hidden = true;
     } catch (error) {
       this.setMessage(messageEl, `Error: ${error.message}`, 'error');
       submitBtn.disabled = false;

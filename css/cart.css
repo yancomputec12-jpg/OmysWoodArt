@@ -414,3 +414,221 @@
     transition: none !important;
   }
 }
+
+/* Aviso informativo del depósito (debajo de los botones para ordenar) */
+.order-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.15rem 0 0;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--wood) 16%, transparent);
+  border-left: 3px solid color-mix(in srgb, var(--wood) 55%, transparent);
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--wood) 6%, var(--surface));
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.order-notice-icon {
+  flex: 0 0 auto;
+  margin-top: 0.15rem;
+  color: var(--wood);
+  opacity: 0.85;
+}
+
+.cart-checkout-btn + .order-notice {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 600px) {
+  .order-notice {
+    font-size: 0.76rem;
+    padding: 0.6rem 0.75rem;
+  }
+}
+
+/* Botón del carrito en la barra de arriba (con número de productos) */
+.nav-cart-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background-color: var(--surface);
+  color: var(--wood);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.nav-cart-btn svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-cart-btn:hover {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: #fff;
+  transform: none;
+  box-shadow: none;
+}
+
+.nav-cart-count {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.nav-cart-count[hidden] {
+  display: none;
+}
+
+@media (max-width: 400px) {
+  .nav-cart-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .nav-cart-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* Formulario de pedido */
+.order-form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* ¿Cómo prefieres que te contactemos? */
+.order-contact {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.order-contact-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.order-contact-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 0.6rem;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.order-contact-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.order-contact-option svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--wood);
+}
+
+.order-contact-option:hover {
+  border-color: var(--accent);
+}
+
+.order-contact-option:has(input:checked) {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.order-contact-option:has(input:checked) svg {
+  color: var(--accent);
+}
+
+.order-contact-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Nota: cualquier duda se atiende en la consulta */
+.order-form-hint {
+  margin: 0 auto 1rem;
+  max-width: 34ch;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Botón "Ordenar" centrado */
+#order-form .order-form-submit {
+  display: block;
+  width: min(100%, 240px);
+  margin: 0.25rem auto 0;
+  border-radius: 999px;
+}
+
+#order-form .order-form-submit[hidden] {
+  display: none;
+}
+
+/* Pedido enviado: solo queda el mensaje de gracias */
+#order-form.is-done .order-form-group,
+#order-form.is-done .order-form-hint {
+  display: none;
+}
+
+#order-form.is-done .order-form-message {
+  margin-top: 0;
+}
+
+@media (max-width: 360px) {
+  .order-contact-options {
+    grid-template-columns: 1fr;
+  }
+}

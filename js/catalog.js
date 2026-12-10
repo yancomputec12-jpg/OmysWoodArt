@@ -137,13 +137,18 @@ function renderCard(product) {
     }
   });
 
+  const description = String(product.description || '').trim();
+
   const card = h('div', { className: 'card catalog-card scroll-reveal' },
-    img(imageUrl, product.name, 'catalog-image'),
+    h('div', { className: 'catalog-media' },
+      img(imageUrl, product.name, 'catalog-image'),
+      h('span', { className: 'catalog-status' + (product.active ? '' : ' is-soldout') }, status)
+    ),
     h('div', { className: 'catalog-info' },
+      categoryName ? h('div', { className: 'catalog-meta' }, categoryName) : null,
       h('div', { className: 'catalog-name' }, product.name),
-      h('div', { className: 'catalog-price' }, `${t('catalog.from')} $${formatMoney(fromPrice(product))}`),
-      h('div', { className: 'catalog-meta' }, categoryName),
-      h('span', { className: 'catalog-status' }, status)
+      description ? h('p', { className: 'catalog-desc' }, description) : null,
+      h('div', { className: 'catalog-price' }, `${t('catalog.from')} $${formatMoney(fromPrice(product))}`)
     ),
     addBtn
   );

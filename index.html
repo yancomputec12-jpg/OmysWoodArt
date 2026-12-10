@@ -27,6 +27,11 @@
         <a href="#inicio" class="nav-link" data-i18n="nav.inicio">Inicio</a>
         <a href="#quienes-somos" class="nav-link" data-i18n="nav.nosotros">Nosotros</a>
         <a href="#catalogo" class="nav-link" data-i18n="nav.catalogo">Productos</a>
+        <!-- Botón del carrito: siempre visible, con el número de productos -->
+        <button type="button" id="cart-open-btn" class="nav-cart-btn" aria-label="Ver carrito" title="Ver carrito" data-i18n-aria="cart.openAria">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
+          <span class="nav-cart-count" id="cart-count" hidden>0</span>
+        </button>
         <button id="theme-toggle" class="theme-btn" aria-label="Cambiar tema" data-i18n="nav.theme">Oscuro</button>
         <!-- Botón de música: aparece si se eligió "Activar" en el panel de bienvenida -->
         <span id="music-control" class="nav-music" style="display: none;">
